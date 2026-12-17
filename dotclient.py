@@ -47,7 +47,7 @@ class Waker:
     def __init__(self):
         mode = os.environ.get('DOT2API_WAKE', 'on').lower()
         self.enabled = mode not in ('0', 'off', 'false', 'no', 'none')
-        self.grace = float(os.environ.get('DOT2API_WAKE_GRACE_SECONDS', '4'))
+        self.grace = float(os.environ.get('DOT2API_WAKE_GRACE_SECONDS', '0'))
         self.interval = float(os.environ.get('DOT2API_WAKE_INTERVAL_SECONDS', '90'))  # per-task re-nudge
         self.cooldown = float(os.environ.get('DOT2API_WAKE_COOLDOWN_SECONDS', '30'))  # across processes
         self.max_per_task = int(os.environ.get('DOT2API_WAKE_MAX_PER_TASK', '4'))
@@ -256,7 +256,7 @@ class Client:
         self.descriptions = os.environ.get('DOT2API_TOOL_DESCRIPTIONS', 'compact').lower()
         if self.descriptions not in ('full', 'compact', 'none'):
             raise DotError("DOT2API_TOOL_DESCRIPTIONS must be 'full', 'compact' or 'none'", 400)
-        self.poll = float(os.environ.get('DOT2API_POLL_SECONDS', '2'))
+        self.poll = float(os.environ.get('DOT2API_POLL_SECONDS', '1'))
         self.wait = float(os.environ.get('DOT2API_WAIT_SECONDS', '900'))
         self._lock, self._live = threading.Lock(), {}
         self.waker = Waker()
@@ -310,11 +310,16 @@ class Client:
             started = time.monotonic()
             deadline = started + self.wait
             nudges, next_wake = 0, started + self.waker.grace
+            waking = None  # the wake runs in its own thread so a slow send never delays polling
             while task.get('status') not in TERMINAL:
                 now = time.monotonic()
                 if (task.get('status') == 'queued' and self.waker.enabled and nudges < self.waker.max_per_task
-                        and now >= next_wake):
-                    if self.waker.nudge() == 'recent':  # another request just woke the dot; give it time
+                        and now >= next_wake and not (waking and waking.is_alive())):
+                    result = {}
+                    waking = threading.Thread(target=lambda r=result: r.update(v=self.waker.nudge()), daemon=True)
+                    waking.start()
+                    waking.join(0.05)  # 'recent' returns at once; a real send keeps running in the background
+                    if result.get('v') == 'recent':  # another request just woke the dot; give it time
                         next_wake = now + 5
                     else:
                         nudges, next_wake = nudges + 1, now + self.waker.interval

@@ -26,8 +26,9 @@
    3. if one message alone is still too large, fail with HTTP 413 rather than send a broken conversation.
 5. `POST /v1/tasks` creates a task on queue `dot` with fixed `instructions` (the JSON protocol below) and the
    payload.
-6. The plugin polls `GET /v1/tasks/<id>` every 2 s. If the task is still `queued` after 4 s it asks the
-   `Waker` to nudge the dot (see below). After 900 s it cancels the task and fails the turn.
+6. The plugin asks the `Waker` to nudge the dot (see below) as soon as the task is queued; the wake is
+   sent from a background thread so polling never waits on it. It polls `GET /v1/tasks/<id>` every 1 s.
+   After 900 s it cancels the task and fails the turn.
 7. The dot claims the task over MCP, reads `instructions` and `payload`, and completes it with JSON.
 8. `parse_result` accepts the result as an object or as text (also inside a ```json fence):
    - `{"tool_calls": [{"name": "...", "arguments": {...}}], "content": "..."}` → Hermes tool calls;

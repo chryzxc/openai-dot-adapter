@@ -51,7 +51,7 @@ It does four things:
    - `dot_token`: what the ChatGPT connector uses; it is part of the connector address.
    Tokens last 90 days by default (`DOT2API_TOKEN_TTL_DAYS`, max 365).
 3. Writes and loads a LaunchAgent that runs `dot2api serve` on **127.0.0.1:8788 only**, with capability URLs on
-   and a rate limit of 1200 requests/minute (Hermes polls every 2 s per task).
+   and a rate limit of 1200 requests/minute (Hermes polls every 1 s per task).
 4. Registers the `api_key` with Hermes: `hermes auth add openai-dot --type api-key …`.
 
 Check: `curl -s http://127.0.0.1:8788/healthz` prints `{"status":"ok"}`.
@@ -150,11 +150,11 @@ Set these in the environment Hermes runs with (for the gateway: `~/.hermes/.env`
 | --- | --- | --- |
 | `DOT2API_BASE_URL` | `http://127.0.0.1:8788` (from the provider) | Bridge address |
 | `DOT2API_QUEUE` | `dot` | Queue the dot watches |
-| `DOT2API_POLL_SECONDS` | `2` | How often Hermes checks a task |
+| `DOT2API_POLL_SECONDS` | `1` | How often Hermes checks a task |
 | `DOT2API_WAIT_SECONDS` | `900` | Give up (and cancel the task) after this long |
 | `DOT2API_TOOL_DESCRIPTIONS` | `compact` | `compact` = first paragraph, max 600 chars; `full`; `none`. Parameters are always sent in full |
 | `DOT2API_WAKE` | `on` | `off` disables the wake sender (you then wake the dot yourself) |
-| `DOT2API_WAKE_GRACE_SECONDS` | `4` | Wait this long for the dot to pick a task up on its own before nudging |
+| `DOT2API_WAKE_GRACE_SECONDS` | `0` | Wait this long for the dot to pick a task up on its own before nudging |
 | `DOT2API_WAKE_INTERVAL_SECONDS` | `90` | Re-nudge a still-queued task after this long |
 | `DOT2API_WAKE_COOLDOWN_SECONDS` | `30` | At most one nudge per this period across all Hermes processes |
 | `DOT2API_WAKE_MAX_PER_TASK` | `4` | Stop nudging a task after this many |
