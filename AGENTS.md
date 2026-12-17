@@ -14,7 +14,7 @@ dot2api bridge. Read `README.md`, then `docs/architecture.md` before changing co
   connector address to the clipboard and print it redacted; keep it that way.
 - Keep `openai-dot` optional. Never change the user's default Hermes provider.
 - Plugin code (`__init__.py`, `dotclient.py`, `dotwake.py`) uses the Python standard library only.
-- `dotwake.py` must keep its limits: one host, constant message, no redirects, read-only credentials.
+- `dotwake.py` must keep its limits: one host, constant message template whose only variable is a task id matching `^task_[0-9a-f]{32}$`, no redirects, read-only credentials.
 - Do not add tool calls, actions or messages the dot can trigger beyond the tools Hermes offers in a request.
 
 ## Checks

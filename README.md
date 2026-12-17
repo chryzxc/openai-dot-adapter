@@ -27,8 +27,8 @@ Hermes chat ──(openai-dot provider plugin)──▶ dot2api bridge on 127.0.
 ```
 
 1. Each Hermes model turn becomes one **task** on the bridge: the conversation plus the tool list.
-2. The plugin **wakes the dot** by sending one fixed message to its chat, because dot's own MCP event
-   subscription stops after the first alert.
+2. The plugin **wakes the dot** by sending a short message to its chat that names the waiting task, because
+   dot's own MCP event subscription stops after the first alert.
 3. The dot claims the task through its connector and completes it with JSON: either tool calls or a final answer.
 4. Hermes runs the tool calls on your machine and sends the results back as the next task. A tool-using turn
    therefore costs two or more dot tasks.
@@ -68,7 +68,8 @@ Measured on this setup (Mac mini, dot on a ChatGPT Plus account, December 2026):
 
 | | Result |
 | --- | --- |
-| One dot task | 15–30 s |
+| One dot task ("hey", after the task-naming wake) | 12–19 s from submission (CLI adds ~5 s startup) |
+| One dot task before the task-naming wake | 22–60 s (the dot listed every payload first) |
 | Lean end-to-end check (read a file, answer) | 35–57 s, 2 dot tasks |
 | Normal chat (rules, memory, full tool list) | 44 s, 2 dot tasks |
 | Two chats at the same time | both correct, 57 s total, 4 dot tasks |
@@ -94,7 +95,7 @@ quick tool calls.
 | --- | --- |
 | `__init__.py`, `plugin.yaml` | Hermes provider registration (`openai-dot`, model `dot`) |
 | `dotclient.py` | Hermes ⇄ dot2api translation, polling, trimming, wake scheduling |
-| `dotwake.py` | Standard-library wake sender (one host, one fixed message) |
+| `dotwake.py` | Standard-library wake sender (one host, one message template with a validated task id) |
 | `scripts/` | Install, expose, verify, health check, rotation, uninstall |
 | `tests/` | Standard-library unit tests |
 | `docs/` | Setup, AI setup, architecture, operations, security, troubleshooting |

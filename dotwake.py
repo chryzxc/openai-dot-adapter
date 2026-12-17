@@ -4,7 +4,8 @@ Safety limits, enforced in code rather than by configuration:
   * One host: https://chatgpt.com, TLS verified, redirects refused so the token is never re-sent elsewhere.
   * Two calls only: GET /backend-api/tbo (find the dot's chat room) and
     POST /backend-api/messaging/rooms/<room>/messages (send the wake text).
-  * The text is the constant WAKE_TEXT; callers cannot send anything else.
+  * The text is the constant WAKE_TEXT, or TASK_TEXT with one bridge task id that must match TASK_ID;
+    callers cannot send anything else.
   * Login files are read, never written or refreshed. Tokens never appear in return values or logs.
 """
 import base64
@@ -19,6 +20,11 @@ import uuid
 
 HOST = 'https://chatgpt.com'
 WAKE_TEXT = 'Check the Hermes queue now and process every queued task.'
+# Naming the task lets the dot claim it at once instead of listing first. list_tasks returns every task's
+# full payload, so skipping it saves a round trip and the dot reading the whole request twice.
+TASK_TEXT = ('Check the Hermes queue now: task {id} is waiting. Call claim_task with task_id "{id}" right away '
+             '(no need to list first), follow its instructions and complete it. Then process any other queued task.')
+TASK_ID = re.compile(r'^task_[0-9a-f]{32}$')
 _ROOM = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._~-]{0,199}$')
 _TIMEOUT = 20
 
@@ -136,12 +142,19 @@ def _room(token, account):
     return room, cache
 
 
-def wake():
-    """Post WAKE_TEXT to the dot's chat. Returns None on success; raises WakeError with a token-free reason."""
+def wake_text(task_id=None):
+    """The message to send: TASK_TEXT for a well-formed bridge task id, otherwise WAKE_TEXT."""
+    if isinstance(task_id, str) and TASK_ID.match(task_id):
+        return TASK_TEXT.format(id=task_id)
+    return WAKE_TEXT
+
+
+def wake(task_id=None):
+    """Post the wake text to the dot's chat. Returns None on success; raises WakeError with a token-free reason."""
     token, account = _credential()
     room, cache = _room(token, account)
     rid = str(uuid.uuid4())
-    body = {'content': {'text': WAKE_TEXT, 'attachments': []}, 'request_id': rid,
+    body = {'content': {'text': wake_text(task_id), 'attachments': []}, 'request_id': rid,
             'idempotency_token': rid, 'timezone_offset_min': -time.localtime().tm_gmtoff // 60}
     try:
         _request('POST', f'/messaging/rooms/{room}/messages', token, account, body)

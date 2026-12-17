@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Provider plugin (`__init__.py`, `plugin.yaml`) | `~/.hermes/plugins/openai-dot/` | Registers provider `openai-dot`, model `dot`, 64K context, base URL `http://127.0.0.1:8788` |
 | `dotclient.py` | same | OpenAI-style chat request ⇄ dot2api task; polling; trimming; result parsing; wake scheduling |
-| `dotwake.py` | same | Sends one fixed message to the dot's ChatGPT chat |
+| `dotwake.py` | same | Sends one wake message (naming the task) to the dot's ChatGPT chat |
 | dot2api bridge | `~/.hermes/plugin-data/openai-dot/dot2api`, LaunchAgent | Task queue (SQLite), REST API for Hermes, MCP server for the dot |
 | Tailscale Funnel | Tailscale | Public HTTPS on port 443, path `/mcp` only, forwarded to the bridge |
 | ChatGPT connector | ChatGPT account | Gives the dot six task tools at the secret capability address |
@@ -42,8 +42,13 @@
 dot2api supports MCP events (`task.available`), and ChatGPT does subscribe, but in testing the dot handled one
 alert, then unsubscribed while tasks stayed queued. So the plugin wakes it directly:
 
-- `Waker.nudge()` calls `dotwake.wake()`, which posts the constant text
-  `Check the Hermes queue now and process every queued task.` to the dot's chat.
+- `Waker.nudge(task_id)` calls `dotwake.wake(task_id)`, which posts a message naming that task:
+  `Check the Hermes queue now: task <id> is waiting. Call claim_task with task_id "<id>" right away …`.
+  The id must match `^task_[0-9a-f]{32}$`; anything else falls back to the constant
+  `Check the Hermes queue now and process every queued task.`
+- Naming the task matters for speed: bridge `list_tasks` returns every task's full payload (~100 KB for a normal
+  chat), so a dot that lists first reads the request twice and makes an extra round trip. Measured: the dot
+  claimed a task 18 s after submission when it listed first, 7–8 s when told the id.
 - One nudge makes the dot drain the whole queue, so nudges are rate-limited **across all Hermes processes**
   with a shared timestamp file (`plugin-data/openai-dot/wake.last`, cooldown 30 s), re-sent per task at most
   every 90 s, at most 4 times.

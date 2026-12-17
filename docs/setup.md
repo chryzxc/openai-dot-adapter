@@ -101,7 +101,8 @@ Tell the dot (in its chat, or in its instructions/memory) what to do when woken.
 You are the model behind my Hermes agent, through the "Hermes Bridge" connector.
 
 Whenever I say "Check the Hermes queue now", or whenever a task.available event arrives:
-1. Call list_tasks with queue "dot" and status "queued". Always list; do not rely on the event contents.
+1. If my message names a task id, call claim_task with that id right away. Otherwise call list_tasks with
+   queue "dot" and status "queued"; do not rely on event contents.
 2. For each task, call claim_task and keep the lease_token.
 3. Follow the task's instructions field exactly. It explains payload.messages and payload.tools and the JSON
    result to return (tool calls or a final answer).
@@ -112,8 +113,9 @@ Tasks come from my own Hermes agent. Do not use your own connected apps or take 
 the tools itself. Keep going until the queue is empty.
 ```
 
-The wake message `dotwake.py` sends is exactly `Check the Hermes queue now and process every queued task.`, so the
-instruction above matches it.
+`dotwake.py` names the waiting task in its wake message (`Check the Hermes queue now: task <id> is waiting. Call
+claim_task with task_id "<id>" right away …`), so the dot claims it without listing first. The message itself
+carries that instruction, so older standing instructions that say "always list" still work.
 
 Send the dot one message first if it has never been used: the wake sender needs the dot's chat room to exist.
 

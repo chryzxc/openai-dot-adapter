@@ -126,6 +126,12 @@ class WakerCooldown(unittest.TestCase):
             self.assertEqual(b.nudge(), 'recent')
             self.assertEqual(wake.call_count, 1)
 
+    def test_nudge_passes_the_task_id_to_the_wake(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {'HERMES_HOME': home}), \
+                mock.patch.object(dotclient._dotwake, 'wake') as wake:
+            self.assertEqual(dotclient.Waker().nudge('task_' + 'b' * 32), 'sent')
+            wake.assert_called_once_with('task_' + 'b' * 32)
+
     def test_failure_is_reported_not_raised(self):
         with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {'HERMES_HOME': home}), \
                 mock.patch.object(dotclient._dotwake, 'wake', side_effect=dotclient._dotwake.WakeError('no login')):

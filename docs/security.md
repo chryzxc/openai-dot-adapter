@@ -29,7 +29,7 @@ pointing `openai-dot` chats at secrets.
 | TLS verified | `ssl.create_default_context()` (certificate and hostname checks) |
 | Token never re-sent elsewhere | redirects raise `WakeError`; `Authorization` and account headers are added unredirected |
 | Two calls only | `GET /backend-api/tbo`, `POST /backend-api/messaging/rooms/<room>/messages` |
-| Fixed message | the body text is the constant `WAKE_TEXT`; `wake()` takes no arguments |
+| Fixed message | the body is the constant `WAKE_TEXT` or the constant `TASK_TEXT` with one task id; the id must match `^task_[0-9a-f]{32}$` or the constant is sent (tested with injection-style ids) |
 | No path injection | room ids (from the API or the cache file) must match `^[A-Za-z0-9][A-Za-z0-9._~-]{0,199}$` |
 | Read-only credentials | login files are read, never written or refreshed; tokens within 2 minutes of expiry are skipped |
 | Right account only | only tokens whose JWT account claim equals the Codex account (or `DOT_WAKE_ACCOUNT_ID`) are used |

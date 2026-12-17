@@ -54,7 +54,7 @@ class Waker:
         home = os.environ.get('HERMES_HOME') or os.path.expanduser('~/.hermes')
         self.stamp = os.path.join(home, 'plugin-data', 'openai-dot', 'wake.last')
 
-    def nudge(self):
+    def nudge(self, task_id=None):
         """Send one wake message unless any process sent one within the cooldown. Never raises."""
         try:
             os.makedirs(os.path.dirname(self.stamp), exist_ok=True)
@@ -68,7 +68,7 @@ class Waker:
                 if time.time() - last < self.cooldown:
                     return 'recent'
                 try:
-                    _dotwake.wake()
+                    _dotwake.wake(task_id)
                 except _dotwake.WakeError as e:
                     return f'failed: {e}'
                 f.seek(0)
@@ -316,7 +316,7 @@ class Client:
                 if (task.get('status') == 'queued' and self.waker.enabled and nudges < self.waker.max_per_task
                         and now >= next_wake and not (waking and waking.is_alive())):
                     result = {}
-                    waking = threading.Thread(target=lambda r=result: r.update(v=self.waker.nudge()), daemon=True)
+                    waking = threading.Thread(target=lambda r=result: r.update(v=self.waker.nudge(task.get('id'))), daemon=True)
                     waking.start()
                     waking.join(0.05)  # 'recent' returns at once; a real send keeps running in the background
                     if result.get('v') == 'recent':  # another request just woke the dot; give it time
