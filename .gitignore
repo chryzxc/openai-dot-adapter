@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+# Never commit credentials or bridge state
+setup.json
+*.sqlite3
+*.sqlite3-*
+encryption.key
+auth.json
+wake-room.json
+wake.last
+*.log
+.env

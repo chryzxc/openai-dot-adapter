@@ -1,0 +1,24 @@
+name: openai-dot
+kind: model-provider
+version: 0.3.0
+manifest_version: 2
+description: OpenAI dot — use a ChatGPT dot as a Hermes model through a self-hosted dot2api bridge; Hermes owns tools and file access
+author: Christian Rey Villablanca
+license: MIT
+tags: [model-provider, openai, dot, experimental]
+requires_hermes: ">=0.21.4"
+platforms: []
+optional_env:
+  - DOT2API_API_KEY
+  - DOT2API_BASE_URL
+  - DOT2API_QUEUE
+  - DOT2API_POLL_SECONDS
+  - DOT2API_WAIT_SECONDS
+  - DOT2API_TOOL_DESCRIPTIONS
+  - DOT2API_WAKE
+  - DOT2API_WAKE_GRACE_SECONDS
+  - DOT2API_WAKE_INTERVAL_SECONDS
+  - DOT2API_WAKE_COOLDOWN_SECONDS
+  - DOT2API_WAKE_MAX_PER_TASK
+  - DOT_WAKE_DOT_ID
+  - DOT_WAKE_ACCOUNT_ID
