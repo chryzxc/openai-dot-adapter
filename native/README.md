@@ -1,0 +1,9 @@
+# Dot Native — experimental Hermes chat provider
+
+From the repository root run `bash scripts/install-native.sh`. Requires a local Hermes installation and an existing signed-in Dot account. Choose **Dot Native (shared chat only)** → **dot-native** in a new session, or run `hermes chat --provider openai-dot-native -m dot-native`. To stop, `hermes plugins disable openai-dot-native`. No bridge, webhook, public port, daemon or scheduled job. The original plugin is separate. To update, disable this plugin first, then rerun installation.
+
+This unofficial client sends the latest user text (up to 8000 bytes) with a reply prefix to the existing personal Dot room on chatgpt.com. It reads the last 20 room messages until a different sender replies with that prefix after the sent message. Both messages stay visible in ChatGPT. The prefix correlates replies; it is not authentication. Use one conversation at a time: **every Hermes chat shares Dot history and memory**. No local tool calls, attachments, system prompt forwarding or independent session history. Some user-message metadata can be sent; avoid sensitive data. The text requests no actions but does not disable Dot's own permissions. Hermes fallbacks can still apply to errors. A cancelled wait does not retract a send.
+
+The existing dotwake helper reads the local Codex/Hermes login and caches room identification in plugin-data/openai-dot. A non-secret marker lets Hermes discover the provider. No tokens are sent to the placeholder base URL. This uses an undocumented messaging interface, not an OpenAI model API. No token or quota reporting. Do not infer that requests are free. A timed-out POST has uncertain delivery; inspect the room before retrying.
+
+Verify with a unique harmless phrase and check both the actual Dot room and the Hermes API-call log for `model=dot-native provider=openai-dot-native`; correct output alone can be a fallback. Unit tests: `python3 -m unittest discover -s tests`.
