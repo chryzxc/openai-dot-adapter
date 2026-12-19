@@ -2,7 +2,7 @@ name: openai-dot
 kind: model-provider
 version: 0.3.0
 manifest_version: 2
-description: OpenAI dot — use a ChatGPT dot as a Hermes model through a self-hosted dot2api bridge; Hermes owns tools and file access
+description: Legacy ChatGPT Dot provider via a self-hosted dot2api bridge. Hermes runs tools locally.
 author: Christian Rey Villablanca
 license: MIT
 tags: [model-provider, openai, dot, experimental]
