@@ -9,16 +9,82 @@ Use **Dot Native** to chat with your existing ChatGPT Dot from [Hermes Agent](ht
 
 Both providers are experimental. They use an undocumented ChatGPT interface, and quota accounting is unverified.
 
-## Quick start: Dot Native
+## First-time setup: Dot Native
 
-You need Hermes Agent, an existing local Codex or Hermes OpenAI Codex login, and a Dot chat on the same account. If you haven't used Dot yet, send it a message in ChatGPT first. From the repository root:
+Run these steps in Bash as your normal user **on the machine running Hermes Agent**. If Herm connects to a remote gateway, install there, not just on the laptop displaying the chat. The commands assume the default profile. For a custom profile, set `HERMES_HOME` to its Hermes directory first and use the same profile throughout.
+
+### 1. Get the prerequisites
+
+- Install [Hermes Agent with the CLI](https://hermesagent.com/docs/getting-started/installation), then reopen your terminal. The plugin installation was tested on macOS with Hermes Agent 1.0.3.
+- Install [Git](https://git-scm.com/downloads) and the [GitHub CLI](https://cli.github.com/). This repository is private. Ask the owner for read access and accept the invitation before cloning.
+- Open [ChatGPT](https://chatgpt.com/) with an account that has Dot. Open your personal Dot chat, send `Hello`, and wait for a reply. The plugin cannot enable Dot for an account that lacks access.
+
+Check that all three commands are available:
 
 ```bash
-bash scripts/install-native.sh
-hermes chat --provider openai-dot-native -m dot-native
+hermes --version
+git --version
+gh --version
 ```
 
-In a new Hermes chat, choose **Dot Native (shared chat only)** → **dot-native**. To verify routing, send a unique, harmless phrase. Check for the exchange in ChatGPT and `model=dot-native provider=openai-dot-native` in the Hermes API-call log. A configured fallback can also answer, so a reply alone isn't proof.
+### 2. Sign in with the same ChatGPT account
+
+A browser session alone isn't enough. Skip this step if you already have a valid local Codex login or Hermes `openai-codex` OAuth login for the Dot account. Otherwise run:
+
+```bash
+hermes auth add openai-codex --type oauth
+hermes auth status openai-codex
+```
+
+Complete the browser sign-in with the account from step 1. This adds a credential without making Codex your default model. An API key won't work. If you also use the Codex CLI, check its account: the plugin normally uses that account to choose a login. It reads existing credentials and caches the room ID locally. Never paste tokens, login files, or room IDs into chat.
+
+### 3. Download and install the plugin
+
+If GitHub CLI isn't signed in, run `gh auth login` and choose the GitHub account with repository access. From your projects directory:
+
+```bash
+gh repo clone chryzxc/hermes-openai-dot
+cd hermes-openai-dot
+bash scripts/install-native.sh
+hermes plugins list --plain --enabled | grep openai-dot-native
+```
+
+The installer copies the plugin to `~/.hermes/plugins/openai-dot-native/` by default, runs Plugin Doctor, and enables the provider. Look for `enabled` and `openai-dot-native` on the same line. You don't need extra Python packages, Tailscale, an MCP connector, or `scripts/install-plugin.sh`.
+
+### 4. Verify a real Dot reply
+
+This sends a message to your personal Dot chat. Replace `maple-731` with a unique, harmless phrase so you can find the exchange.
+
+```bash
+hermes chat --oneshot -Q --provider openai-dot-native -m dot-native --max-turns 1 -q 'Reply only with: maple-731'
+```
+
+Expect your phrase in the terminal. Confirm that the new prompt and reply also appear in ChatGPT's Dot chat. You'll see a tag there that helps match replies. Check the latest API calls locally:
+
+```bash
+grep -F 'API call #' "${HERMES_HOME:-$HOME/.hermes}/logs/agent.log" | tail -n 3
+```
+
+Look for `model=dot-native provider=openai-dot-native` with no later fallback for that request. A correct answer alone doesn't prove Dot handled it. Keep the log private.
+
+### 5. Start chatting
+
+**Terminal:** `hermes chat --provider openai-dot-native -m dot-native`
+
+**Herm desktop:** connect to the gateway and profile from step 3. If the installer asks for a gateway restart, let active work finish and run `hermes gateway restart` on the gateway host. Open a new chat, click the model name beside the message box, and search for `dot-native`. Choose **Dot Native (shared chat only)** (`openai-dot-native`). The shorter `dot` entry uses the old bridge.
+
+### Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| GitHub says `Repository not found` | Run `gh auth status` locally and check the active account and private repository invitation. |
+| `no unexpired ChatGPT login` | Refresh the matching login in Codex or sign in again using step 2. The plugin doesn't refresh credentials. |
+| No Dot room found | Confirm Dot replied in step 1 and the local login belongs to that account. |
+| CLI works but `dot-native` is missing in Herm | Repeat the enabled-plugin check on the active gateway and profile, then reconnect Herm after the gateway reloads. |
+| `127.0.0.1:8788`, `dot2api unreachable`, or Claude answered | The port belongs to the legacy bridge. Check the provider on the reply and repeat step 4 with `openai-dot-native`. |
+| Timeout or unconfirmed send | Check ChatGPT before retrying. Cancelling the wait doesn't retract a sent message. |
+
+### Privacy and limitations
 
 **Every session shares the same Dot history.** Use one conversation at a time. The plugin sends only the latest user text (up to 8,000 bytes), which may include client metadata. Messages stay in ChatGPT. Avoid sensitive data. Dot keeps its own permissions even though the plugin cannot call Hermes tools. There is no streaming or attachment support.
 
@@ -28,9 +94,9 @@ To disable the plugin, run `hermes plugins disable openai-dot-native`. To update
 
 ### AI-assisted installation
 
-Give your local assistant this instruction from the checkout:
+Paste this into a local assistant that can run commands on your Hermes host. You don't need to clone the repository first.
 
-> Read native/README.md. Install only openai-dot-native with scripts/install-native.sh. Preserve my default model. Verify registration and test one harmless phrase using dot-native. Confirm the provider in the Hermes log and report any fallback. Don't print credentials or room IDs, install the legacy bridge, or expose a public endpoint.
+> Set up Dot Native on the machine and profile running my Hermes Agent. Check Hermes CLI, Git, GitHub CLI and private repository access. Reuse my checkout or run `gh repo clone chryzxc/hermes-openai-dot`. Read the first-time setup in README.md and native/README.md. Pause for me to complete any required sign-in or first Dot chat. Never request or print credentials, room IDs, or raw logs. Preserve my default model. Install only with `bash scripts/install-native.sh`, verify registration, and ask before restarting a busy gateway. Send one harmless unique test to Dot, check the actual provider and fallback status, and tell me how to select it. Don't install the legacy bridge or expose a public endpoint.
 
 ## Legacy bridge
 
