@@ -1,4 +1,4 @@
-"""Optional native chat provider. The pool marker is not a credential."""
+"""Optional native chat provider. Only the installer opts a profile in."""
 from providers import register_provider
 from providers.base import ProviderProfile
 from . import dotnative
@@ -13,13 +13,6 @@ class NativeProfile(ProviderProfile):
 
     def get_model_context_length(self, model):
         return 64000
-
-    def seed_pool_credentials(self, *, suppressed_sources, explicitly_configured):
-        source = 'dot-local-session'
-        if source in suppressed_sources:
-            return []
-        return [dict(source=source, access_token='local-session-marker',
-                     base_url=self.base_url, label='Local Dot session')]
 
 
 profile = NativeProfile(name='openai-dot-native', display_name='Dot Native (shared chat only)',

@@ -49,7 +49,20 @@ bash scripts/install-native.sh
 hermes plugins list --plain --enabled | grep openai-dot-native
 ```
 
-The installer copies the plugin to `~/.hermes/plugins/openai-dot-native/` by default, runs Plugin Doctor, and enables the provider. Look for `enabled` and `openai-dot-native` on the same line. You don't need extra Python packages, Tailscale, an MCP connector, or `scripts/install-plugin.sh`.
+The installer runs Plugin Doctor, enables `openai-dot-native` under `${HERMES_HOME:-$HOME/.hermes}/plugins/`, and checks that Hermes offers `dot-native`. It doesn't change your default model. No extra Python packages, bridge, Tailscale, or MCP connector are required.
+
+**Why there’s an auth entry:** Herm only lists providers you’ve explicitly configured. The installer registers a non-secret marker named `Dot Native (local session)` with `hermes auth add`. Hermes labels it `api_key`, but it grants no access. The plugin never sends it to ChatGPT. Don’t replace it with a real key or token. Your login from step 2 is what lets Dot reply.
+
+The installer runs these checks automatically. To repeat them without sending a message or restarting the gateway:
+
+```bash
+bash scripts/verify-native.sh
+```
+
+- `test_profile ... ok` means the selected Hermes profile lists `openai-dot-native` → `dot-native` as an explicit choice.
+- `test_running_gateway ... ok` means the running gateway returns it through Herm’s `model.options` request. **Skipped** means no ready local gateway was found for that profile. That’s fine for CLI-only use, but it doesn’t verify desktop availability. Run the check on the host serving Herm once the gateway is ready.
+
+Neither check tests your ChatGPT login. Do that next.
 
 ### 4. Verify a real Dot reply
 
@@ -59,19 +72,15 @@ This sends a message to your personal Dot chat. Replace `maple-731` with a uniqu
 hermes chat --oneshot -Q --provider openai-dot-native -m dot-native --max-turns 1 -q 'Reply only with: maple-731'
 ```
 
-Expect your phrase in the terminal. Confirm that the new prompt and reply also appear in ChatGPT's Dot chat. You'll see a tag there that helps match replies. Check the latest API calls locally:
+Look for the same phrase in the terminal and in a **new** prompt and reply in your ChatGPT Dot chat. The prompt asks Dot to start its reply with a unique tag. The plugin removes that tag before showing you the answer.
 
-```bash
-grep -F 'API call #' "${HERMES_HOME:-$HOME/.hermes}/logs/agent.log" | tail -n 3
-```
-
-Look for `model=dot-native provider=openai-dot-native` with no later fallback for that request. A correct answer alone doesn't prove Dot handled it. Keep the log private.
+Hermes can fall back to another provider. For this request, check the new API-call metadata in `${HERMES_HOME:-$HOME/.hermes}/logs/agent.log` locally for `model=dot-native provider=openai-dot-native` and no later fallback. A correct answer or an old log entry alone isn’t proof. Keep the log private.
 
 ### 5. Start chatting
 
 **Terminal:** `hermes chat --provider openai-dot-native -m dot-native`
 
-**Herm desktop:** connect to the gateway and profile from step 3. If the installer asks for a gateway restart, let active work finish and run `hermes gateway restart` on the gateway host. Open a new chat, click the model name beside the message box, and search for `dot-native`. Choose **Dot Native (shared chat only)** (`openai-dot-native`). The shorter `dot` entry uses the old bridge.
+**Herm desktop:** Connect to the same gateway and profile you installed into. Start a new chat, click the model name beside the message box, refresh the model list, and search for **`dot-native`** across providers. Choose `dot-native` under `openai-dot-native`. The shorter `openai-dot` → `dot` is the legacy bridge, not an alias.
 
 ### Troubleshooting
 
@@ -80,7 +89,9 @@ Look for `model=dot-native provider=openai-dot-native` with no later fallback fo
 | GitHub says `Repository not found` | Run `gh auth status` locally and check the active account and private repository invitation. |
 | `no unexpired ChatGPT login` | Refresh the matching login in Codex or sign in again using step 2. The plugin doesn't refresh credentials. |
 | No Dot room found | Confirm Dot replied in step 1 and the local login belongs to that account. |
-| CLI works but `dot-native` is missing in Herm | Repeat the enabled-plugin check on the active gateway and profile, then reconnect Herm after the gateway reloads. |
+| Only `openai-dot` → `dot` appears, or the CLI works but Herm omits `dot-native` | Upgrade using the commands below. Version 0.1.0 could appear in general listings but not Herm’s explicit list. Check both results from `bash scripts/verify-native.sh` on the gateway host. |
+| Profile passes, gateway fails or skips | Check the gateway host, `HERMES_HOME`, and `hermes gateway status`. If the gateway still has the old plugin after reload, arrange a restart when it’s idle, then rerun the check. |
+| Both checks pass but the row is missing | Confirm Herm is connected to that gateway and profile. Refresh the picker in a new chat, check for hidden models, and search for `dot-native` rather than browsing the legacy provider. |
 | `127.0.0.1:8788`, `dot2api unreachable`, or Claude answered | The port belongs to the legacy bridge. Check the provider on the reply and repeat step 4 with `openai-dot-native`. |
 | Timeout or unconfirmed send | Check ChatGPT before retrying. Cancelling the wait doesn't retract a sent message. |
 
@@ -90,13 +101,30 @@ Look for `model=dot-native provider=openai-dot-native` with no later fallback fo
 
 Two short replies took 4.8 and 5.1 seconds at the provider, about 9–11 seconds including CLI startup. These are individual tests, not a latency guarantee.
 
-To disable the plugin, run `hermes plugins disable openai-dot-native`. To update it, disable it first, pull the latest code, then rerun `bash scripts/install-native.sh`. See [Dot Native details](native/README.md) for credentials, timeouts, and reply matching.
+### Update or disable Dot Native
+
+From the same checkout and profile, update in place. You don’t need to disable the plugin first. Rerunning the installer reuses its marker.
+
+```bash
+git pull --ff-only
+bash scripts/install-native.sh
+```
+
+To stop using Dot Native, switch any active Dot chats to a different model, then run:
+
+```bash
+hermes plugins disable openai-dot-native
+# Optional: remove only the picker registration, not your ChatGPT login.
+hermes auth remove openai-dot-native 'Dot Native (local session)'
+```
+
+See [Dot Native details](native/README.md) for reply matching, credentials, and timeouts.
 
 ### AI-assisted installation
 
 Paste this into a local assistant that can run commands on your Hermes host. You don't need to clone the repository first.
 
-> Set up Dot Native on the machine and profile running my Hermes Agent. Check Hermes CLI, Git, GitHub CLI and private repository access. Reuse my checkout or run `gh repo clone chryzxc/hermes-openai-dot`. Read the first-time setup in README.md and native/README.md. Pause for me to complete any required sign-in or first Dot chat. Never request or print credentials, room IDs, or raw logs. Preserve my default model. Install only with `bash scripts/install-native.sh`, verify registration, and ask before restarting a busy gateway. Send one harmless unique test to Dot, check the actual provider and fallback status, and tell me how to select it. Don't install the legacy bridge or expose a public endpoint.
+> Set up Dot Native on the host and profile serving my Hermes Agent. Check Hermes CLI, Git, GitHub CLI, and private repo access. Reuse my checkout or run `gh repo clone chryzxc/hermes-openai-dot`. Read the first-time setup in README.md and native/README.md. Pause for me to sign in or initialize my Dot chat if needed. Never request or print credentials, room IDs, or raw logs. Run `bash scripts/install-native.sh` from the repo root. Use only the installer’s non-secret marker for picker registration. Leave my default model unchanged. Don’t set up the bridge, expose a public endpoint, or restart a busy gateway. Report the profile and live gateway checks separately. A skipped check isn’t a pass. Send one unique, harmless test to Dot and verify the matching Dot reply and actual provider without fallback. Tell me how to select `dot-native` in Herm and what, if anything, remains unverified.
 
 ## Legacy bridge
 
