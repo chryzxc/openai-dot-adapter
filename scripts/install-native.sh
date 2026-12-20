@@ -18,4 +18,13 @@ if ! grep -Fq "${label} api_key" <<< "$entries"; then
     hermes auth add openai-dot-native --type api-key --label "$label" --api-key local-session-marker
 fi
 
+# Hermes auto routing reads per-model metadata, not the provider-wide flag.
+vision=providers.openai-dot-native.models.dot-native.supports_vision
+if ! current=$(hermes config get "$vision" 2>&1); then
+    if [[ "$current" != "Config key not set: $vision" ]]; then
+        printf '%s\n' 'Could not check Dot vision capability; leaving configuration untouched.' >&2
+        exit 1
+    fi
+    hermes config set "$vision" true
+fi
 bash scripts/verify-native.sh

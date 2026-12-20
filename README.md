@@ -103,7 +103,7 @@ Hermes can fall back to another provider. For this request, check the new API-ca
 
 | Symptom | What to check |
 | --- | --- |
-| Dot sees a file reference instead of the screenshot | Install 0.4.2 or later and start a fresh Dot Native chat. Both the live gateway’s two-line `vision_analyze` references and saved `@image:` references must point to intact files in the active profile’s native input cache. Choose **Send pixels** in the local preview for visual questions. OCR sends text only. |
+| Dot sees a file reference instead of the screenshot | Run `bash scripts/install-native.sh` (0.4.3+) to enable native image input specifically for `dot-native`. The verification must report `test_desktop_attachment_review ... ok`. Start a fresh Dot Native chat. Both the live gateway’s two-line `vision_analyze` references and saved `@image:` references must point to intact files in the active profile’s native input cache. Choose **Send pixels** in the local preview for visual questions. OCR sends text only. |
 | GitHub says `Repository not found` | Run `gh auth status` locally and check the active account and private repository invitation. |
 | `no unexpired ChatGPT login` | Refresh the matching login in Codex or sign in again using step 2. The plugin doesn't refresh credentials. |
 | No Dot room found | Confirm Dot replied in step 1 and the local login belongs to that account. |

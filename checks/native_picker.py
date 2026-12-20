@@ -50,11 +50,15 @@ class NativePicker(unittest.TestCase):
             path.parent.mkdir(parents=True)
             path.write_bytes(png)
             images = [str(path)]
-            for content in (route(identity, 'Describe', images), reference('Describe', images)):
+            live = route(identity, 'Can you see this\n\n<herm-design>settings</herm-design>', images)
+            self.assertIsInstance(live, list, 'Hermes routed Dot images as text; check image_input_mode and auxiliary.vision')
+            self.assertEqual([p['type'] for p in live], ['text', 'image_url'])
+            self.assertEqual(base64.b64decode(live[1]['image_url']['url'].split(',', 1)[1]), png)
+            for content in (live, reference('Describe', images)):
                 with patch.dict('os.environ', HERMES_HOME=str(home)), \
                         patch.object(adapter, 'local', return_value='') as review:
                     with self.assertRaisesRegex(adapter.DotError, 'Image sharing not approved'):
-                        adapter.user(content)
+                        client.chat.completions.create(model=MODEL, messages=[{'role': 'user', 'content': content}])
                     review.assert_called_once_with('image', png)
 
     def test_running_gateway(self):

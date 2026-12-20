@@ -6,7 +6,7 @@ Follow the [first-time setup](../README.md#first-time-setup-dot-native) on the h
 
 Herm requests `model.options` with `explicit_only=true`. Version 0.1.0 automatically seeded a provider entry. Hermes could list it in the general catalog without counting it as an explicit choice. Starting with 0.2.0, the installer registers `Dot Native (local session)` once using `hermes auth add`. Its value is a public placeholder, not a ChatGPT credential. Never substitute a real secret.
 
-`bash scripts/verify-native.sh` runs two integration checks using the installed Hermes runtime: the profile’s explicit catalog and the live gateway’s picker RPC. It sends no chat messages. If the gateway check skips, rerun it on the host serving that profile when the gateway is ready. A general HTTP model listing doesn’t establish picker visibility. Neither check proves that Dot can answer.
+`bash scripts/verify-native.sh` checks the profile’s explicit catalog, the desktop image route through the installed provider up to local review, and the live gateway’s picker RPC. The installer sets `providers.openai-dot-native.models.dot-native.supports_vision` to `true` if unset. This tells Hermes in auto mode to pass image bytes, not just a path. Explicit text routing, a global vision override or an auxiliary vision backend may take precedence. Verification fails on a text-only route instead of treating a recognized path as proof of native vision. It sends no chat messages. If the gateway check skips, rerun it on the host serving that profile when the gateway is ready. A general HTTP model listing doesn’t establish picker visibility. Neither check proves that Dot can answer.
 
 ## What reaches ChatGPT
 
