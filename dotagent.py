@@ -61,18 +61,27 @@ def user(content):
             check(isinstance(part, str))
             texts.append(part)
     text = '\n'.join(texts)
-    marker = r'(?m)^\[Image attached at: ([^\n]+)\]$'
+    # Desktop history uses @image:; live turns may carry hints and inline pixels.
+    # Collect attachments before dropping the desktop settings suffix.
+    marker = r'(?m)^(?:\[Image attached at: ([^\r\n]+)\]|@image:([^\r\n]+))\r?$'
     paths = re.findall(marker, text)
     check(len(paths) <= 4 and len(images) <= 4)
-    for path in paths:
+    for hint, ref in paths:
+        path = (hint or ref).strip()
+        if len(path) >= 2 and path[0] in ('"', "'", '`') and path[-1] == path[0]:
+            path = path[1:-1]
         data = cached(path)
         if data not in images:
             images.append(data)
     text = re.sub(marker, '', text)
+    check(not re.search(r'(?m)^@image:|\[Image attached at:', text))
     for key in ('<herm-design>', '<herm-simulator-preference>', '<memory-context>',
                 '[Herm settings changed]', '<EXTREMELY_IMPORTANT>'):
         text = text.split(key, 1)[0].strip()
-    check('[Image attached at:' not in text and len(images) <= 4)
+    check(len(images) <= 4)
+    if text == '[image]':
+        check(images)
+        text = ''
     approved = []
     for data in images:
         check(len(data) <= 8000000 and data.startswith((b'\x89PNG\r\n\x1a\n', b'\xff\xd8\xff')))

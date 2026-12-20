@@ -16,6 +16,31 @@ class Vision(unittest.TestCase):
     encoded = base64.b64encode(png).decode()
     image = {'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + encoded}}
 
+    def test_desktop_attachment(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', HERMES_HOME=str(Path(tmp).resolve())):
+            path = Path(tmp).resolve()/'cache/documents/native-inputs'/hashlib.sha256(self.png).hexdigest()/'upload.png'
+            path.parent.mkdir(parents=True)
+            path.write_bytes(self.png)
+            caption = 'Can you see this\n\n<herm-design>private</herm-design>\n'
+            for quote in ('', '"', "'", '`'):
+                content = caption + f'@image:{quote}{path}{quote}'
+                with patch.object(agent, 'local', side_effect=['png:' + self.encoded, 'approved']) as review:
+                    self.assertEqual(agent.user(content), ('Can you see this', [self.png]))
+                    self.assertEqual(review.call_args_list[0].args, ('image', self.png))
+            with patch.object(agent, 'local', side_effect=['png:' + self.encoded, 'approved']):
+                self.assertEqual(agent.user([content, self.image]), ('Can you see this', [self.png]))
+            path.write_bytes(self.png + b'changed')
+            with self.assertRaises(agent.DotError):
+                agent.user(content)
+
+    def test_missing_pixels(self):
+        for text in ('[image]', 'question\n<herm-design>hidden\n@image:/outside.png', '@image:'):
+            with self.assertRaises(agent.DotError):
+                agent.user(text)
+
     def test_adapter_loop(self):
         sent = {'id': 'sent', 'account_user_id': 'author'}
         posts = []
