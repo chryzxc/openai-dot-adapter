@@ -13,6 +13,36 @@ if CommandLine.arguments.last == "ocr" {
 }
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
+if CommandLine.arguments.last == "image" {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+          CGImageSourceGetCount(source) == 1,
+          let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+          let width = info[kCGImagePropertyPixelWidth] as? Int,
+          let height = info[kCGImagePropertyPixelHeight] as? Int,
+          (1...16000).contains(width), (1...16000).contains(height), width * height <= 24000000,
+          let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+              kCGImageSourceCreateThumbnailFromImageAlways: true,
+              kCGImageSourceCreateThumbnailWithTransform: true,
+              kCGImageSourceThumbnailMaxPixelSize: max(width, height)] as CFDictionary),
+          let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { exit(1) }
+    let panel = NSAlert()
+    panel.messageText = "Share this image with the persistent Dot room?"
+    panel.informativeText = "Pixels may include private information. OCR only keeps pixels on this Mac. You will review the message next."
+    let preview = NSImageView(frame: NSRect(x: 0, y: 0, width: 540, height: 330))
+    preview.image = NSImage(data: png)
+    preview.imageScaling = .scaleProportionallyUpOrDown
+    panel.accessoryView = preview
+    panel.addButton(withTitle: "Reject")
+    panel.addButton(withTitle: "OCR only")
+    if png.count <= 8000000 { panel.addButton(withTitle: "Send pixels") }
+    app.activate(ignoringOtherApps: true)
+    switch panel.runModal() {
+    case .alertSecondButtonReturn: print("ocr")
+    case .alertThirdButtonReturn where png.count <= 8000000: print("png:" + png.base64EncodedString())
+    default: break
+    }
+    exit(0)
+}
 let alert = NSAlert()
 alert.messageText = "Dot Adapter — review untrusted data"
 alert.informativeText = "Scroll to review everything. Reject unexpected requests and secrets."

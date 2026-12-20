@@ -1,4 +1,7 @@
 """Direct Dot messaging. No tool execution, queue or bridge."""
+import json
+import re
+import urllib.request
 import threading
 import time
 import uuid
@@ -31,7 +34,27 @@ def extract(items, sent, tag):
     return None
 
 
-def ask(prompt, stop, wait=30):
+def upload(room, token, account, data):
+    dotagent.check(auth._ROOM.fullmatch(room) and data.startswith(b'\x89PNG\r\n\x1a\n') and len(data) <= 8000000)
+    boundary = uuid.uuid4().hex
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="image.png"\r\n'
+            'Content-Type: image/png\r\n\r\n').encode() + data + f'\r\n--{boundary}--\r\n'.encode()
+    req = urllib.request.Request(auth.HOST + '/backend-api/messaging/rooms/' + room + '/files',
+                                 data=body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary,
+                                                     'Accept': 'application/json', 'User-Agent': 'hermes-openai-dot/0.4'})
+    req.add_unredirected_header('Authorization', 'Bearer ' + token)
+    req.add_unredirected_header('ChatGPT-Account-Id', account)
+    try:
+        with auth._OPENER.open(req, timeout=30) as resp:
+            file_id = json.loads(resp.read(65536))['id']
+        if isinstance(file_id, str) and re.fullmatch(r'[A-Za-z0-9._~-]{1,256}', file_id):
+            return {'type': 'file', 'file_id': file_id}
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    raise DotError('Image upload unconfirmed; check Dot before retrying', 400)
+
+
+def ask(prompt, stop, wait=30, images=()):
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode()) > 8000:
         raise DotError('Native Dot accepts one text message up to 8000 bytes', 400)
     token, account = auth._credential()
@@ -39,13 +62,18 @@ def ask(prompt, stop, wait=30):
     path = f'/messaging/rooms/{room}/messages'
     tag = 'H' + uuid.uuid4().hex[:20] + ':'
     rid = str(uuid.uuid4())
-    text = ('Text-only chat. Do not use tools or take actions. Start your reply with the exact prefix '
+    attachments = []
+    for data in images:
+        if stop.is_set():
+            raise DotError('Cancelled before upload', 400)
+        attachments.append(upload(room, token, account, data))
+    text = ('Do not use tools or take actions. Start your reply with the exact prefix '
             + tag + ' followed by a space and your answer. Message:\n' + prompt)
     start = time.monotonic()
     if stop.is_set():
         raise DotError('Cancelled before sending', 400)
     sent = auth._request('POST', path, token, account, {
-        'content': {'text': text, 'attachments': []}, 'request_id': rid,
+        'content': {'text': text, 'attachments': attachments}, 'request_id': rid,
         'idempotency_token': rid, 'timezone_offset_min': -time.localtime().tm_gmtoff // 60})
     if not sent.get('id') or not sent.get('account_user_id') or sent.get('request_id') != rid:
         raise DotError('Unconfirmed Dot send; do not automatically resend', 400)
@@ -77,8 +105,8 @@ class Client:
     def create(self, **kw):
         if self.stop.is_set():
             raise DotError('Cancelled before sending', 400)
-        prompt, schemas, required = dotagent.prepare(kw)
-        answer = ask(prompt, self.stop)
+        prompt, schemas, required, images = dotagent.prepare(kw)
+        answer = ask(prompt, self.stop, wait=90, images=images) if images else ask(prompt, self.stop)
         calls = None
         if schemas or kw['messages'][-1]['role'] == 'tool':
             answer, calls = dotagent.parse(answer, schemas, required)

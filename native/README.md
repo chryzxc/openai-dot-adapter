@@ -14,13 +14,19 @@ The adapter sends the current user turn or a reviewed function result to the exi
 
 ## Reviewed function calls
 
-Version 0.3.0 adds a text protocol for OpenAI-style functions. The adapter sends function and argument names (required names only if space is tight), not full schemas. Dot proposes one call or answers. The adapter checks the name against the current request and checks required and declared argument keys. The host must still validate argument types and enforce permissions. No connector is required. The adapter never executes a proposed command itself.
+The adapter uses a text protocol for OpenAI-style functions. The adapter sends function and argument names (required names only if space is tight), not full schemas. Dot proposes one call or answers. The adapter checks the name against the current request and checks required and declared argument keys, simple property types and enums. The host must still validate argument types and enforce permissions. No connector is required. The adapter never executes a proposed command itself.
 
 On the Mac running the provider, install Apple Command Line Tools if `swift --version` is unavailable. An interactive desktop is required. Review the exact proposed arguments before choosing **Allow once**. The client can then run the tool subject to its normal permissions. A separate prompt asks whether to share its result with the persistent room. Reject secrets and unexpected actions. A missing review UI, denial, unmatched result ID, malformed proposal or oversized request stops the adapter. Do not configure automatic retries or fallback for sensitive work. A headless gateway cannot approve requests.
 
 To test, offer a harmless read-only function and request a small result. A compatible client sends back the assistant message with its `tool_calls`, then a `role: tool` message with the matching `tool_call_id` and string content. Keep results small: each turn including protocol overhead must fit 8,000 UTF-8 bytes. There is no parallel call support. Set `tool_choice: none` for text only.
 
-For a screenshot, attach a clear PNG or JPEG with readable text. macOS Vision extracts text locally from inline image data or a hash-verified Hermes native input. Review the extracted text before sending. Up to four images of 8 MB each are accepted. Dot does not receive pixels, so colors, layouts and small text can be missed. Remote URLs and arbitrary file paths are not supported.
+### Images and live verification
+
+Attach a PNG or JPEG as inline image data or a hash-verified Hermes native input. On macOS, review each preview. **Send pixels** attaches a re-encoded PNG to the shared room after you approve the accompanying text. **OCR only** sends reviewed text instead, using macOS Vision locally. **Reject** stops the request. No automatic fallback. Use up to four single-frame images, each at most 8 MB and 24 megapixels (16,000 pixels per side maximum). Pixel sharing also requires the converted PNG to fit 8 MB. The HTTP adapter limits the entire encoded request to 12 MB. Remote URLs and arbitrary paths are unsupported.
+
+Files may persist even if a later upload or message fails. The [public Dot messaging client](https://github.com/beeper/chatgpt-dots/blob/main/pkg/chatgpt/media.go) documents the upload format; it is not a dependency.
+
+Run `python3 scripts/verify_agent.py` from the repository root for a live test. This posts generated data to your Dot room. Choose **Send pixels** for the text-free color bands, then **Allow once** for the message, the `lookup_fixture` proposal and the result with its call ID and arguments. The test client reads a temporary random value only if the proposed color order matches the image. A pass requires Dot to return that exact value. This tests the loopback adapter, not the Herm desktop UI.
 
 The existing dotwake helper reads the local Codex/Hermes login and caches room identification in plugin-data/openai-dot. A non-secret marker lets Hermes discover the provider. No tokens are sent to the placeholder base URL. This uses an undocumented messaging interface, not an OpenAI model API. No token or quota reporting. Do not infer that requests are free. A timed-out POST has uncertain delivery; inspect the room before retrying.
 

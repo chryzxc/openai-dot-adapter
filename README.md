@@ -13,7 +13,7 @@ python3 adapter.py
 
 Configure a local non-browser client with base URL `http://127.0.0.1:8791/v1`, model `dot-native`, and the same bearer key. For a client launched from the same shell, use `OPENAI_API_KEY="$DOT_ADAPTER_KEY"` for that client only. Do not print or commit the key. Stop with Ctrl+C. Hermes does not need this server.
 
-The server handles `GET /v1/models` and `POST /v1/chat/completions` one at a time. It supports a single choice, text, screenshot OCR, and [reviewed function calls](native/README.md#reviewed-function-calls). Streaming returns one buffered event and `[DONE]`. This is not a full OpenAI API: no Responses endpoint, audio, token counts, or generation parameter guarantees. Disable automatic retries and fallback when testing.
+The server handles `GET /v1/models` and `POST /v1/chat/completions` one at a time. It supports a single choice, text, image sharing or local OCR, and [reviewed function calls](native/README.md#reviewed-function-calls). Streaming returns one buffered event and `[DONE]`. This is not a full OpenAI API: no Responses endpoint, audio, token counts, or generation parameter guarantees. Disable automatic retries and fallback when testing.
 
 ## Hermes Agent
 
@@ -21,7 +21,7 @@ Use **Dot Native** to chat with your existing ChatGPT Dot from [Hermes Agent](ht
 
 | Provider | Model | Use it for | Hermes tools |
 | --- | --- | --- | --- |
-| `openai-dot-native` | `dot-native` | Shared Dot room and macOS screenshot OCR | Reviewed function calls on macOS |
+| `openai-dot-native` | `dot-native` | Shared Dot room and macOS image sharing or local OCR | Reviewed function calls on macOS |
 | `openai-dot` | `dot` | [Legacy bridge](#legacy-bridge) with a self-hosted task queue and public MCP connector | Yes, run locally by Hermes |
 
 Both providers are experimental. They use an undocumented ChatGPT interface, and quota accounting is unverified.
