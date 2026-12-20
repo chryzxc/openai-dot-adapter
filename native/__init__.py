@@ -15,8 +15,8 @@ class NativeProfile(ProviderProfile):
         return 64000
 
 
-profile = NativeProfile(name='openai-dot-native', display_name='Dot Native (shared chat only)',
-                        description='Latest text only, shared ChatGPT Dot room. No Hermes tools.',
+profile = NativeProfile(name='openai-dot-native', display_name='Dot Native (shared chat)',
+                        description='Shared Dot room with reviewed client calls and macOS screenshot OCR.',
                         auth_type='api_key', api_mode='chat_completions', env_vars=('DOT_NATIVE_SESSION',),
                         base_url='https://dot.invalid', fallback_models=('dot-native',),
                         supports_health_check=False)

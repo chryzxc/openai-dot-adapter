@@ -19,8 +19,8 @@ The Codex login matters: `dotwake.py` reuses it to message the dot. If ChatGPT a
 different accounts, the wake goes to the wrong dot and tasks sit in `queued`.
 
 ```bash
-gh repo clone chryzxc/hermes-openai-dot ~/Projects/hermes-openai-dot
-cd ~/Projects/hermes-openai-dot
+gh repo clone chryzxc/openai-dot-adapter ~/Projects/openai-dot-adapter
+cd ~/Projects/openai-dot-adapter
 ```
 
 ## 1. Install the plugin

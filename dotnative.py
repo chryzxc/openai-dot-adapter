@@ -1,13 +1,14 @@
-"""Experimental text-only Dot transport. No tool execution, queue or bridge."""
+"""Direct Dot messaging. No tool execution, queue or bridge."""
 import threading
 import time
 import uuid
 from types import SimpleNamespace
 
 try:
-    from . import dotwake as auth
+    from . import dotagent, dotwake as auth
     from .dotclient import obj, DotError
 except ImportError:
+    import dotagent
     import dotwake as auth
     from dotclient import obj, DotError
 
@@ -74,21 +75,21 @@ class Client:
     close = cancel
 
     def create(self, **kw):
-        msgs = kw.get('messages') or []
-        if not msgs or msgs[-1].get('role') != 'user':
-            raise DotError('Native Dot is chat only', 400)
-        prompt = msgs[-1]['content']
-        if isinstance(prompt, list) and all(isinstance(b, dict) and b.get('type') == 'text' for b in prompt):
-            prompt = '\n'.join(b['text'] for b in prompt)
-        if isinstance(prompt, str):
-            for marker in ('<herm-simulator-preference>', '<memory-context>', '[Herm settings changed]'):
-                prompt = prompt.split(marker, 1)[0].strip()
-            prompt = prompt.split('<EXTREMELY_IMPORTANT>', 1)[0].strip()
+        if self.stop.is_set():
+            raise DotError('Cancelled before sending', 400)
+        prompt, schemas, required = dotagent.prepare(kw)
         answer = ask(prompt, self.stop)
+        calls = None
+        if schemas or kw['messages'][-1]['role'] == 'tool':
+            answer, calls = dotagent.parse(answer, schemas, required)
+        if self.stop.is_set():
+            raise DotError('Cancelled before returning', 400)
+        if calls and kw.get('stream'):
+            calls[0]['index'] = 0
         key = 'delta' if kw.get('stream') else 'message'
         result = obj({'id': 'chatcmpl-' + uuid.uuid4().hex, 'model': 'dot-native',
                       'object': 'chat.completion' + ('.chunk' if kw.get('stream') else ''),
                       'created': int(time.time()), 'usage': {'prompt_tokens': 0, 'completion_tokens': 0, 'total_tokens': 0},
-                      'choices': [{'index': 0, 'finish_reason': 'stop', key: {
-                          'role': 'assistant', 'content': answer, 'tool_calls': None}}]})
+                      'choices': [{'index': 0, 'finish_reason': 'tool_calls' if calls else 'stop', key: {
+                          'role': 'assistant', 'content': answer, 'tool_calls': calls}}]})
         return iter([result]) if kw.get('stream') else result

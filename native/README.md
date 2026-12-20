@@ -10,7 +10,17 @@ Herm requests `model.options` with `explicit_only=true`. Version 0.1.0 automatic
 
 ## What reaches ChatGPT
 
-This unofficial client sends the latest user text (up to 8000 bytes) with a reply prefix to the existing personal Dot room on chatgpt.com. It reads the last 20 room messages until a different sender replies with that prefix after the sent message. Both messages stay visible in ChatGPT. The prefix correlates replies; it is not authentication. Use one conversation at a time: **every Hermes chat shares Dot history and memory**. No local tool calls, attachments, system prompt forwarding or independent session history. Some user-message metadata can be sent; avoid sensitive data. The text requests no actions but does not disable Dot's own permissions. Hermes fallbacks can still apply to errors. A cancelled wait does not retract a send.
+The adapter sends the current user turn or a reviewed function result to the existing personal Dot room. It does not replay the system prompt or full client transcript. Dot sees prior messages in the room, not an isolated client session. User text may include metadata. The client checks the last 20 messages for a different sender replying with a fresh prefix after the sent message. This correlates replies but does not authenticate the sender. Use one chat at a time. Cancellation does not retract a message. Dot retains its own permissions and Hermes may apply configured fallbacks.
+
+## Reviewed function calls
+
+Version 0.3.0 adds a text protocol for OpenAI-style functions. The adapter sends function and argument names (required names only if space is tight), not full schemas. Dot proposes one call or answers. The adapter checks the name against the current request and checks required and declared argument keys. The host must still validate argument types and enforce permissions. No connector is required. The adapter never executes a proposed command itself.
+
+On the Mac running the provider, install Apple Command Line Tools if `swift --version` is unavailable. An interactive desktop is required. Review the exact proposed arguments before choosing **Allow once**. The client can then run the tool subject to its normal permissions. A separate prompt asks whether to share its result with the persistent room. Reject secrets and unexpected actions. A missing review UI, denial, unmatched result ID, malformed proposal or oversized request stops the adapter. Do not configure automatic retries or fallback for sensitive work. A headless gateway cannot approve requests.
+
+To test, offer a harmless read-only function and request a small result. A compatible client sends back the assistant message with its `tool_calls`, then a `role: tool` message with the matching `tool_call_id` and string content. Keep results small: each turn including protocol overhead must fit 8,000 UTF-8 bytes. There is no parallel call support. Set `tool_choice: none` for text only.
+
+For a screenshot, attach a clear PNG or JPEG with readable text. macOS Vision extracts text locally from inline image data or a hash-verified Hermes native input. Review the extracted text before sending. Up to four images of 8 MB each are accepted. Dot does not receive pixels, so colors, layouts and small text can be missed. Remote URLs and arbitrary file paths are not supported.
 
 The existing dotwake helper reads the local Codex/Hermes login and caches room identification in plugin-data/openai-dot. A non-secret marker lets Hermes discover the provider. No tokens are sent to the placeholder base URL. This uses an undocumented messaging interface, not an OpenAI model API. No token or quota reporting. Do not infer that requests are free. A timed-out POST has uncertain delivery; inspect the room before retrying.
 

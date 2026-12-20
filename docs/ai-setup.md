@@ -8,9 +8,9 @@ allowing Tailscale Funnel in the browser (once per machine) and adding the conne
 Paste this into the agent, in a session that can run shell commands on the Mac:
 
 ```text
-Set up the openai-dot provider for Hermes from the private repo chryzxc/hermes-openai-dot.
+Set up the openai-dot provider for Hermes from the private repo chryzxc/openai-dot-adapter.
 
-1. Clone it to ~/Projects/hermes-openai-dot with gh (skip if it exists; otherwise git pull).
+1. Clone it to ~/Projects/openai-dot-adapter with gh (skip if it exists; otherwise git pull).
 2. Read README.md, docs/setup.md and AGENTS.md before acting.
 3. Check every prerequisite in docs/setup.md#prerequisites and report anything missing instead of guessing.
 4. Run, in order, stopping at the first failure and fixing the cause:
@@ -40,14 +40,14 @@ Rules: never print secrets from ~/.hermes/plugin-data/openai-dot/setup.json, ~/.
 ## Upgrading with an agent
 
 ```text
-In ~/Projects/hermes-openai-dot: git pull, run python3 -m unittest discover -s tests, then
+In ~/Projects/openai-dot-adapter: git pull, run python3 -m unittest discover -s tests, then
 bash scripts/install-plugin.sh and bash scripts/verify.sh. Report the test count and the verify line.
 ```
 
 ## Rotating the connector token with an agent
 
 ```text
-In ~/Projects/hermes-openai-dot run bash scripts/rotate-token.sh dot. Then tell me to replace the ChatGPT
+In ~/Projects/openai-dot-adapter run bash scripts/rotate-token.sh dot. Then tell me to replace the ChatGPT
 connector's Server URL with my clipboard (create a new connector, delete the old one). When I say done, run
 bash scripts/connector-url.sh --check-only and bash scripts/verify.sh.
 ```

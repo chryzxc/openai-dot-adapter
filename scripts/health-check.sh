@@ -25,5 +25,5 @@ fi
 [ ${#problems[@]} -eq 0 ] && exit 0
 echo "openai-dot health check FAILED ($(date '+%Y-%m-%d %H:%M'))"
 printf -- '- %s\n' "${problems[@]}"
-echo "See docs/troubleshooting.md in the hermes-openai-dot repo."
+echo "See docs/troubleshooting.md in the openai-dot-adapter repo."
 exit 1

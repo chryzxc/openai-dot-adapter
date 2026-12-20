@@ -16,7 +16,7 @@ in `~/.hermes/scripts/` is needed because Hermes cron scripts must live there:
 cat > ~/.hermes/scripts/openai-dot-health.sh <<'EOF'
 #!/bin/bash
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-repo="${OPENAI_DOT_REPO:-$HOME/Projects/hermes-openai-dot}"
+repo="${OPENAI_DOT_REPO:-$HOME/Projects/openai-dot-adapter}"
 [ -f "$repo/scripts/health-check.sh" ] || { echo "openai-dot health check FAILED: repo not found at $repo"; exit 0; }
 bash "$repo/scripts/health-check.sh" 2>&1
 exit 0
