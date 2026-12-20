@@ -23,6 +23,40 @@ class NativePicker(unittest.TestCase):
         self.assertTrue(auth.is_provider_explicitly_configured(PROVIDER),
                         'Hermes does not recognize an explicit Dot Native opt-in.')
 
+    def test_desktop_attachment_review(self):
+        import base64
+        import hashlib
+        from pathlib import Path
+        import sys
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from providers import get_provider_profile
+        from tui_gateway import server
+        # Hermes binds these functions dynamically in the server namespace.
+        route = getattr(server, '_route_turn_images')
+        reference = getattr(server, '_build_image_ref_message')
+
+        inventory.load_picker_context()
+        profile = get_provider_profile(PROVIDER)
+        assert profile is not None
+        client = profile.create_client()
+        adapter = sys.modules[type(client).__module__].dotagent
+        identity = SimpleNamespace(provider=PROVIDER, model=MODEL, requested_provider=PROVIDER)
+        png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            path = home/'cache/documents/native-inputs'/hashlib.sha256(png).hexdigest()/'upload.png'
+            path.parent.mkdir(parents=True)
+            path.write_bytes(png)
+            images = [str(path)]
+            for content in (route(identity, 'Describe', images), reference('Describe', images)):
+                with patch.dict('os.environ', HERMES_HOME=str(home)), \
+                        patch.object(adapter, 'local', return_value='') as review:
+                    with self.assertRaisesRegex(adapter.DotError, 'Image sharing not approved'):
+                        adapter.user(content)
+                    review.assert_called_once_with('image', png)
+
     def test_running_gateway(self):
         from hermes_cli.gateway_client import connect_gateway
         from hermes_cli.gateway_runtime import discover_gateway_endpoint

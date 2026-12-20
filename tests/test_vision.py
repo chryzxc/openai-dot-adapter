@@ -32,6 +32,13 @@ class Vision(unittest.TestCase):
                     self.assertEqual(review.call_args_list[0].args, ('image', self.png))
             with patch.object(agent, 'local', side_effect=['png:' + self.encoded, 'approved']):
                 self.assertEqual(agent.user([content, self.image]), ('Can you see this', [self.png]))
+            live = (f'[The user attached an image: {path.name}]\n'
+                    f'[Examine it with the vision_analyze tool using image_url: {path}]\n\n')
+            with patch.object(agent, 'local', side_effect=['png:' + self.encoded, 'approved']):
+                self.assertEqual(agent.user(live + caption), ('Can you see this', [self.png]))
+            for invalid in (live.replace(path.name, 'other.png', 1), *live.strip().splitlines()):
+                with self.assertRaises(agent.DotError):
+                    agent.user(invalid)
             path.write_bytes(self.png + b'changed')
             with self.assertRaises(agent.DotError):
                 agent.user(content)

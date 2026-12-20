@@ -63,18 +63,23 @@ def user(content):
     text = '\n'.join(texts)
     # Desktop history uses @image:; live turns may carry hints and inline pixels.
     # Collect attachments before dropping the desktop settings suffix.
-    marker = r'(?m)^(?:\[Image attached at: ([^\r\n]+)\]|@image:([^\r\n]+))\r?$'
+    marker = (r'(?m)^(?:\[Image attached at: ([^\r\n]+)\]|@image:([^\r\n]+)'
+              r'|\[The user attached an image: ([^\r\n]+)\]\r?\n'
+              r'\[Examine it with the vision_analyze tool using image_url: ([^\r\n]+)\])\r?$')
     paths = re.findall(marker, text)
     check(len(paths) <= 4 and len(images) <= 4)
-    for hint, ref in paths:
-        path = (hint or ref).strip()
+    for hint, ref, name, live in paths:
+        if live:
+            check(Path(live).name == name)
+        path = (hint or ref or live).strip()
         if len(path) >= 2 and path[0] in ('"', "'", '`') and path[-1] == path[0]:
             path = path[1:-1]
         data = cached(path)
         if data not in images:
             images.append(data)
     text = re.sub(marker, '', text)
-    check(not re.search(r'(?m)^@image:|\[Image attached at:', text))
+    check(not re.search(r'(?m)^@image:|\[Image attached at:|\[The user attached an image:'
+                        r'|\[Examine it with the vision_analyze tool using image_url:', text))
     for key in ('<herm-design>', '<herm-simulator-preference>', '<memory-context>',
                 '[Herm settings changed]', '<EXTREMELY_IMPORTANT>'):
         text = text.split(key, 1)[0].strip()
