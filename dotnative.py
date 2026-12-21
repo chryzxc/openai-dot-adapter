@@ -93,6 +93,8 @@ def ask(prompt, stop, wait=30, images=()):
 
 
 class Client:
+    auto_images = False
+
     def __init__(self, **kwargs):
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
         self.stop = threading.Event()
@@ -105,7 +107,7 @@ class Client:
     def create(self, **kw):
         if self.stop.is_set():
             raise DotError('Cancelled before sending', 400)
-        prompt, schemas, required, images = dotagent.prepare(kw)
+        prompt, schemas, required, images = dotagent.prepare(kw, auto_images=self.auto_images)
         answer = ask(prompt, self.stop, wait=90, images=images) if images else ask(prompt, self.stop)
         calls = None
         if schemas or kw['messages'][-1]['role'] == 'tool':

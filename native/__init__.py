@@ -1,12 +1,22 @@
 """Optional native chat provider. Only the installer opts a profile in."""
+import os
+from pathlib import Path
+
 from providers import register_provider
 from providers.base import ProviderProfile
 from . import dotnative
 
 
+class NativeClient(dotnative.Client):
+    @property
+    def auto_images(self):
+        home = Path(os.environ.get('HERMES_HOME') or Path.home()/'.hermes')
+        return (home/'plugin-data/openai-dot-native/auto-images').is_file()
+
+
 class NativeProfile(ProviderProfile):
     def create_client(self, **kwargs):
-        return dotnative.Client(**kwargs)
+        return NativeClient(**kwargs)
 
     def fetch_models(self, **kwargs):
         return ['dot-native']

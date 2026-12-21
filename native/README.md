@@ -2,6 +2,17 @@
 
 Follow the [first-time setup](../README.md#first-time-setup-dot-native) on the host and profile serving Hermes. From the repository root, run `bash scripts/install-native.sh` to install or upgrade in place. In Herm, refresh the model picker and search for `dot-native` under `openai-dot-native`. For the terminal, run `hermes chat --provider openai-dot-native -m dot-native`.
 
+## Automatic image sharing
+
+By default Dot previews each image. To send inline attachments and their accompanying text directly to the persistent shared Dot room without either prompt, enable this for the current Hermes profile (0.4.4+):
+
+```sh
+dir="${HERMES_HOME:-$HOME/.hermes}/plugin-data/openai-dot-native"
+mkdir -p "$dir" && touch "$dir/auto-images"
+```
+
+Remove the `auto-images` file to restore previews. The provider checks it on each request. Path-only images, tool calls and tool results still require review. The standalone adapter ignores this setting.
+
 ## Why a plugin can be enabled but missing in Herm
 
 Herm requests `model.options` with `explicit_only=true`. Version 0.1.0 automatically seeded a provider entry. Hermes could list it in the general catalog without counting it as an explicit choice. Starting with 0.2.0, the installer registers `Dot Native (local session)` once using `hermes auth add`. Its value is a public placeholder, not a ChatGPT credential. Never substitute a real secret.

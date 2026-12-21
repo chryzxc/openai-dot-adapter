@@ -41,7 +41,8 @@ class NativePicker(unittest.TestCase):
         profile = get_provider_profile(PROVIDER)
         assert profile is not None
         client = profile.create_client()
-        adapter = sys.modules[type(client).__module__].dotagent
+        assert client is not None
+        adapter = sys.modules[type(client).__module__].dotnative.dotagent
         identity = SimpleNamespace(provider=PROVIDER, model=MODEL, requested_provider=PROVIDER)
         png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
         with tempfile.TemporaryDirectory() as tmp:
@@ -54,7 +55,19 @@ class NativePicker(unittest.TestCase):
             self.assertIsInstance(live, list, 'Hermes routed Dot images as text; check image_input_mode and auxiliary.vision')
             self.assertEqual([p['type'] for p in live], ['text', 'image_url'])
             self.assertEqual(base64.b64decode(live[1]['image_url']['url'].split(',', 1)[1]), png)
-            for content in (live, reference('Describe', images)):
+            with patch.dict('os.environ', HERMES_HOME=str(home)):
+                flag = home/'plugin-data/openai-dot-native/auto-images'
+                flag.parent.mkdir(parents=True)
+                self.assertFalse(client.auto_images)
+                flag.touch()
+                with patch.object(adapter, 'local', return_value='png:' + base64.b64encode(png).decode()) as encode, \
+                        patch.object(sys.modules[type(client).__module__].dotnative, 'ask', return_value='ok') as ask:
+                    client.chat.completions.create(model=MODEL, messages=[{'role': 'user', 'content': live}])
+                    encode.assert_called_once_with('encode', png)
+                    self.assertEqual(ask.call_args.kwargs['images'], [png])
+            for content in (reference('Describe', images), live):
+                if content is live:
+                    flag.unlink()
                 with patch.dict('os.environ', HERMES_HOME=str(home)), \
                         patch.object(adapter, 'local', return_value='') as review:
                     with self.assertRaisesRegex(adapter.DotError, 'Image sharing not approved'):

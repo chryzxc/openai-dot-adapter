@@ -13,7 +13,7 @@ if CommandLine.arguments.last == "ocr" {
 }
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
-if CommandLine.arguments.last == "image" {
+if ["image", "encode"].contains(CommandLine.arguments.last ?? "") {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil),
           CGImageSourceGetCount(source) == 1,
           let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
@@ -25,6 +25,11 @@ if CommandLine.arguments.last == "image" {
               kCGImageSourceCreateThumbnailWithTransform: true,
               kCGImageSourceThumbnailMaxPixelSize: max(width, height)] as CFDictionary),
           let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { exit(1) }
+    if CommandLine.arguments.last == "encode" {
+        guard png.count <= 8000000 else { exit(1) }
+        print("png:" + png.base64EncodedString())
+        exit(0)
+    }
     let panel = NSAlert()
     panel.messageText = "Share this image with the persistent Dot room?"
     panel.informativeText = "Pixels may include private information. OCR only keeps pixels on this Mac. You will review the message next."
