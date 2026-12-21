@@ -1,17 +1,79 @@
 # OpenAI Dot Adapter
 
-An unofficial adapter for ChatGPT Dot. Choose the [Hermes plugin](#first-time-setup-dot-native) or the [local Chat Completions API](#other-clients). Neither needs MCP, a public URL, a connector, or a background service. The old bridge below is separate.
+Use your existing ChatGPT Dot as an optional Hermes Agent model or connect a local client through the OpenAI Chat Completions format. Both paths work **without MCP, a tunnel, or a public endpoint**. This unofficial adapter uses an undocumented interface that may change.
+
+| I want to… | Start here | What runs locally |
+| --- | --- | --- |
+| Pick Dot in Herm or the Hermes CLI | [Install Dot Native](#first-time-setup-dot-native) | A provider plugin on the Hermes host |
+| Connect a different agent or app | [Run the local API](#other-clients) | A Python server on `127.0.0.1:8791` |
+| Have an AI assistant handle setup | [Copy a setup prompt](#ai-assisted-installation) | Only the integration you choose |
+
+**Before you start:** Open your personal Dot in ChatGPT and get a reply. Use the same account for your local Codex or Hermes `openai-codex` login. A browser login or an OpenAI API key alone won't work. All clients share one persistent Dot conversation. Use one at a time and keep sensitive material out of test prompts. Reviewed function calls and screenshot OCR need an interactive Mac with Swift (`swift --version`). The client executes tools and enforces permissions.
+
+## AI-assisted installation
+
+Copy **one** prompt into an assistant with terminal access on the target machine. Complete sign-in yourself if prompted. You don't need to clone the repo first.
+
+### Hermes Agent or Herm desktop
+
+```text
+Set up Dot Native on the host and profile serving my Hermes Agent. Check Git,
+GitHub CLI, Hermes CLI and access to chryzxc/openai-dot-adapter. Reuse a clean
+checkout or run gh repo clone chryzxc/openai-dot-adapter. Read README.md and
+native/README.md. Confirm my Dot has replied and I have a matching local login.
+Pause for interactive sign-in if needed. Never display credentials, raw logs or
+room IDs. Record the default provider and model, then run from the repo root:
+  bash scripts/install-native.sh
+  bash scripts/verify-native.sh
+Use only the installer's picker marker. Keep defaults and review settings intact.
+Do not set up MCP, run the legacy bridge, or restart a busy gateway. Report each
+check separately, including skips. Send one harmless unique test as in step 4.
+Confirm the matching Dot exchange and provider without fallback, or say what you
+could not verify. Check defaults again and tell me how to select dot-native.
+```
+
+### Another local client
+
+```text
+Set up chryzxc/openai-dot-adapter for my local Chat Completions client. Ask
+which client if unclear. Reuse the checkout or clone with gh repo clone
+chryzxc/openai-dot-adapter. Read “Other clients” in README.md. Check Python 3.9+,
+the matching Codex login and initialized Dot chat. Pause for sign-in if needed.
+Do not install Hermes, MCP or a tunnel. Run adapter.py on loopback only. Generate
+a private session key without printing it. Pass it only to the server and client
+through their environment or secure secret storage. Never put secrets in chat,
+logs, command arguments or tracked files. Add a non-default Chat Completions
+profile for http://127.0.0.1:8791/v1, model dot-native. Check /v1/models, then
+send one harmless unique prompt through that profile with retries and fallback
+off. Verify a new matching Dot reply. Report discovery and chat separately,
+any unsupported features, and how to stop or restart the server.
+```
 
 ## Other clients
 
-Use a trusted single-user machine with Python 3.9+, an existing Codex or Hermes OpenAI Codex login, and an initialized personal Dot conversation on the same account. Clone the private repository as in step 3 below. From the repository root:
+Use a trusted single-user machine with Python 3.9+, an existing Codex or Hermes OpenAI Codex login, and an initialized personal Dot conversation on the same account. With GitHub CLI signed in to an account that has private repo access, run these commands in Bash. Skip the clone if you already have the checkout.
 
 ```bash
+gh repo clone chryzxc/openai-dot-adapter
+cd openai-dot-adapter
 export DOT_ADAPTER_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
-python3 adapter.py
+python3 adapter.py &
+adapter_pid=$!
 ```
 
-Configure a local non-browser client with base URL `http://127.0.0.1:8791/v1`, model `dot-native`, and the same bearer key. For a client launched from the same shell, use `OPENAI_API_KEY="$DOT_ADAPTER_KEY"` for that client only. Do not print or commit the key. Stop with Ctrl+C. Hermes does not need this server.
+Once the server is listening, check discovery in the **same shell**. This does not send anything to Dot:
+
+```bash
+python3 - <<'PY'
+import json, os, urllib.request
+req = urllib.request.Request('http://127.0.0.1:8791/v1/models',
+    headers={'Authorization': 'Bearer ' + os.environ['DOT_ADAPTER_KEY']})
+with urllib.request.urlopen(req, timeout=5) as response:
+    print([m['id'] for m in json.load(response)['data']])  # expect dot-native
+PY
+```
+
+Configure a local non-browser client with base URL `http://127.0.0.1:8791/v1`, model `dot-native`, and the same bearer key. For a client launched from the same shell, use `OPENAI_API_KEY="$DOT_ADAPTER_KEY"` for that client only. Do not print or commit the key. Send a unique harmless phrase through the client and confirm a new reply in Dot. To stop the background server in that shell, run `kill "$adapter_pid"` and `unset DOT_ADAPTER_KEY`. Generate a fresh key on restart. Hermes does not need this server.
 
 The server handles `GET /v1/models` and `POST /v1/chat/completions` one at a time. It supports a single choice, text, screenshot OCR, and [reviewed function calls](native/README.md#reviewed-function-calls). Streaming returns one buffered event and `[DONE]`. This is not a full OpenAI API: no Responses endpoint, audio, token counts, or generation parameter guarantees. Disable automatic retries and fallback when testing.
 
@@ -79,7 +141,7 @@ bash scripts/verify-native.sh
 - `test_profile ... ok` means the selected Hermes profile lists `openai-dot-native` → `dot-native` as an explicit choice.
 - `test_running_gateway ... ok` means the running gateway returns it through Herm’s `model.options` request. **Skipped** means no ready local gateway was found for that profile. That’s fine for CLI-only use, but it doesn’t verify desktop availability. Run the check on the host serving Herm once the gateway is ready.
 
-Neither check tests your ChatGPT login. Do that next.
+No local check tests your ChatGPT login. Do that next.
 
 ### 4. Verify a real Dot reply
 
@@ -136,12 +198,6 @@ hermes auth remove openai-dot-native 'Dot Native (local session)'
 ```
 
 See [Dot Native details](native/README.md) for reply matching, credentials, and timeouts.
-
-### AI-assisted installation
-
-Paste this into a local assistant that can run commands on your Hermes host. You don't need to clone the repository first.
-
-> Set up Dot Native on the host and profile serving my Hermes Agent. Check Hermes CLI, Git, GitHub CLI, and private repo access. Reuse my checkout or run `gh repo clone chryzxc/openai-dot-adapter`. Read the first-time setup in README.md and native/README.md. Pause for me to sign in or initialize my Dot chat if needed. Never request or print credentials, room IDs, or raw logs. Run `bash scripts/install-native.sh` from the repo root. Use only the installer’s non-secret marker for picker registration. Leave my default model unchanged. Don’t set up the bridge, expose a public endpoint, or restart a busy gateway. Report the profile and live gateway checks separately. A skipped check isn’t a pass. Send one unique, harmless test to Dot and verify the matching Dot reply and actual provider without fallback. Tell me how to select `dot-native` in Herm and what, if anything, remains unverified.
 
 ## Legacy bridge
 
