@@ -10,8 +10,8 @@ Use your existing ChatGPT Dot as an optional Hermes Agent model or connect a loc
 | Image understanding | ✅ | Ask Dot about an inline PNG or JPEG, such as a screenshot of an error. |
 | [Automatic image sharing](native/README.md#automatic-image-sharing) | ✅ | Opt in per Hermes profile to send eligible inline images without a prompt each time. Tool approvals stay on. |
 | Screenshot text recognition (OCR) | ✅ | Extract text on your Mac and review it before sharing it with Dot. |
-| [Tool calling](native/README.md#reviewed-function-calls) | ✅ | Dot can request a tool the client offers. You review the request, and Hermes or the other client runs it under its own permissions. |
-| Multi-step tasks | ✅ | Return a reviewed tool result so Dot can answer or request the next step. Each chain allows up to 16 calls, one per turn. |
+| [Tool calling](native/README.md#reviewed-function-calls) | ✅ | Dot can request a tool the client offers. Adapter review is on by default and optional in Hermes. The client enforces its own permissions. |
+| Multi-step tasks | ✅ | Return a matching tool result so Dot can answer or request the next step. Each chain allows up to 16 calls, one per turn. |
 | Tool result checks | ✅ | The adapter rejects reused, expired or mismatched results. Pending calls expire after 30 minutes. |
 | [Local sessions](#optional-local-sessions) | ✅ | The optional HTTP server can remember up to four recent text exchanges per named session. |
 | [Other AI clients](#other-clients) | ✅ | The local API supports subsets of OpenAI Chat Completions, OpenAI Responses and Anthropic Messages. |

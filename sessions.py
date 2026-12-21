@@ -91,6 +91,7 @@ class Sessions:
         if owner is not None:
             client.stop = owner.stop
             client.auto_images = owner.auto_images
+            client.auto_tools = owner.auto_tools
         try:
             result = client.create(**args)
         finally:

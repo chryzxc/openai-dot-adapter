@@ -113,7 +113,7 @@ def user(content, *, auto_images=False):
     return text, approved
 
 
-def prepare(kw, *, auto_images=False):
+def prepare(kw, *, auto_images=False, auto_tools=False):
     msgs = kw.get('messages') or []
     check(msgs and msgs[-1].get('role') in ('user','tool'))
     choice = kw.get('tool_choice') or 'auto'
@@ -141,7 +141,8 @@ def prepare(kw, *, auto_images=False):
         turn = {'call_id': calls[0]['id'], 'function': fn['name'],
                 'arguments': fn.get('arguments', '{}'), 'untrusted_result': msgs[-1]['content']}
         check(isinstance(turn['untrusted_result'], str))
-        review('Send this tool result to the persistent shared Dot room?', turn)
+        if not auto_tools:
+            review('Send this tool result to the persistent shared Dot room?', turn)
     else:
         turn, images = user(msgs[-1]['content'], auto_images=auto_images)
         if not schemas:
@@ -158,7 +159,7 @@ def prepare(kw, *, auto_images=False):
     raise DotError('Reduce tool list or result size: Dot budget 8000 bytes', 400)
 
 
-def parse(reply, schemas, required):
+def parse(reply, schemas, required, *, auto_tools=False):
     try:
         value = json.loads(reply)
         check(isinstance(value, dict))
@@ -184,6 +185,7 @@ def parse(reply, schemas, required):
         encoded = json.dumps(args, allow_nan=False)
     except (ValueError, RecursionError):
         raise DotError('Malformed Dot JSON reply', 400) from None
-    review('Allow the client to run this proposed tool call?', value)
+    if not auto_tools:
+        review('Allow the client to run this proposed tool call?', value)
     return None, [dict(type='function', id='call_'+uuid.uuid4().hex,
                        function=dict(name=name, arguments=encoded))]

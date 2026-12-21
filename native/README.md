@@ -11,7 +11,7 @@ dir="${HERMES_HOME:-$HOME/.hermes}/plugin-data/openai-dot-native"
 mkdir -p "$dir" && touch "$dir/auto-images"
 ```
 
-Remove the `auto-images` file to restore previews. The provider checks it on each request. Path-only images, tool calls and tool results still require review. The standalone adapter ignores this setting.
+Remove the `auto-images` file to restore previews. The provider checks it on each request. Path-only images still require review. Tool review is configured separately. The standalone adapter ignores this setting.
 
 ## Why a plugin can be enabled but missing in Herm
 
@@ -27,7 +27,9 @@ The adapter sends the current user turn or a reviewed function result to the exi
 
 The adapter uses a text protocol for OpenAI-style functions. The adapter sends function and argument names (required names only if space is tight), not full schemas. Dot proposes one call or answers. The adapter checks the name against the current request and checks required and declared argument keys, simple property types and enums. The host must still validate argument types and enforce permissions. No connector is required. The adapter never executes a proposed command itself.
 
-On the Mac running the provider, install Apple Command Line Tools if `swift --version` is unavailable. An interactive desktop is required. Review the exact proposed arguments before choosing **Allow once**. The client can then run the tool subject to its normal permissions. A separate prompt asks whether to share its result with the persistent room. Reject secrets and unexpected actions. A missing review UI, denial, unmatched result ID, malformed proposal or oversized request stops the adapter. Do not configure automatic retries or fallback for sensitive work. A headless gateway cannot approve requests.
+**Hermes only:** An `auto-tools` file in the profile’s `plugin-data/openai-dot-native/` directory turns off both Dot dialogs for tool proposals and matching results. Hermes still enforces tool permissions. Tool output, including file contents, goes directly to the persistent shared Dot room. Use only with trusted, non-sensitive tasks. Remove the file to restore review. This setting does not affect image sharing or the standalone adapter.
+
+With default review enabled: on the Mac running the provider, install Apple Command Line Tools if `swift --version` is unavailable. An interactive desktop is required. Review the exact proposed arguments before choosing **Allow once**. The client can then run the tool subject to its normal permissions. A separate prompt asks whether to share its result with the persistent room. Reject secrets and unexpected actions. A missing review UI, denial, unmatched result ID, malformed proposal or oversized request stops the adapter. Do not configure automatic retries or fallback for sensitive work. A headless gateway cannot approve requests.
 
 To test, offer a harmless read-only function and request a small result. A compatible client sends back the assistant message with its `tool_calls`, then a `role: tool` message with the matching `tool_call_id` and string content. Keep results small: each turn including protocol overhead must fit 8,000 UTF-8 bytes. There is no parallel call support. Set `tool_choice: none` for text only.
 

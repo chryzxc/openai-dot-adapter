@@ -98,6 +98,7 @@ def ask(prompt, stop, wait=30, images=(), *, proposals=False):
 
 class Client:
     auto_images = False
+    auto_tools = False
 
     def __init__(self, **kwargs):
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
@@ -109,7 +110,7 @@ class Client:
     close = cancel
 
     def prepare(self, kw):
-        return dotagent.prepare(kw, auto_images=self.auto_images)
+        return dotagent.prepare(kw, auto_images=self.auto_images, auto_tools=self.auto_tools)
 
     def create(self, **kw):
         if self.stop.is_set():
@@ -121,7 +122,7 @@ class Client:
         answer = ask(prompt, self.stop, **options)
         calls = None
         if schemas or kw['messages'][-1]['role'] == 'tool':
-            answer, calls = dotagent.parse(answer, schemas, required)
+            answer, calls = dotagent.parse(answer, schemas, required, auto_tools=self.auto_tools)
         if self.stop.is_set():
             raise DotError('Cancelled before returning', 400)
         if calls and kw.get('stream'):

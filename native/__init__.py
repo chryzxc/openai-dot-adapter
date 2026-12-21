@@ -24,6 +24,11 @@ class NativeClient(dotnative.Client):
             self._busy.release()
 
     @property
+    def auto_tools(self):
+        home = Path(os.environ.get('HERMES_HOME') or Path.home()/'.hermes')
+        return (home/'plugin-data/openai-dot-native/auto-tools').is_file()
+
+    @property
     def auto_images(self):
         home = Path(os.environ.get('HERMES_HOME') or Path.home()/'.hermes')
         return (home/'plugin-data/openai-dot-native/auto-images').is_file()

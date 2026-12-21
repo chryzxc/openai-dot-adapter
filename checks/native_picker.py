@@ -16,13 +16,27 @@ def includes_native(payload):
 
 class NativePicker(unittest.TestCase):
     def test_native_call_lifecycle(self):
-        import sys
+        import os
+        import tempfile
+        from pathlib import Path
         from unittest.mock import patch
-        from providers import get_provider_profile
 
+        from providers import get_provider_profile
         inventory.load_picker_context()
         profile = get_provider_profile(PROVIDER)
         assert profile is not None
+        with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, HERMES_HOME=home):
+            flag = Path(home)/'plugin-data/openai-dot-native/auto-tools'
+            flag.parent.mkdir(parents=True, exist_ok=True)
+            self.check_calls(profile, 2)
+            flag.touch()
+            self.check_calls(profile, 0)
+            flag.unlink()
+            self.check_calls(profile, 2)
+
+    def check_calls(self, profile, expected_reviews):
+        import sys
+        from unittest.mock import patch
         client = profile.create_client()
         assert client is not None
         native = sys.modules[type(client).__module__].dotnative
@@ -48,7 +62,7 @@ class NativePicker(unittest.TestCase):
             with self.assertRaises(native.DotError):
                 create(messages=[dict(user, content="界" * 3000)])
             self.assertEqual(ask.call_count, 2)
-            self.assertEqual(review.call_count, 2)
+            self.assertEqual(review.call_count, expected_reviews)
 
     def test_review_watchdog(self):
         from hermes_cli.timeouts import get_provider_stale_timeout
