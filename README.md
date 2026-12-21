@@ -1,6 +1,16 @@
 # OpenAI Dot Adapter
 
-Use your existing ChatGPT Dot as an optional Hermes Agent model or connect a local client through OpenAI Chat Completions, OpenAI Responses, or Anthropic Messages. Both paths work **without MCP, a tunnel, or a public endpoint**. This unofficial adapter uses an undocumented interface that may change.
+Use your ChatGPT Dot from a coding agent, a local app or a script. Connect through the **local HTTP API** or select **Dot Native** in Hermes Agent. Neither path requires MCP, a tunnel or a public endpoint.
+
+| Client | How to connect | What was tested |
+| --- | --- | --- |
+| Apps and scripts using OpenAI or Anthropic SDKs | [Run the local API](#other-clients) and point the SDK at the [matching endpoint](#local-api-compatibility). | Text and tool calls with simulated Dot replies. The API supports subsets of Chat Completions, Responses and Messages. |
+| OpenCode | [Configure a custom provider](#opencode) using the local API. | OpenCode 1.18.11 with a simulated Dot reply. |
+| Hermes Agent (Herm or CLI) | [Install Dot Native](#first-time-setup-dot-native) and select `dot-native`. No HTTP server needed. | [Live coding test](#live-coding-test) with file edits, tests and a push to a local Git remote. |
+
+**Experimental:** This unofficial adapter uses an undocumented interface. All clients share one persistent Dot room. Use one client at a time and keep secrets out of prompts, screenshots and tool results.
+
+[Choose your setup](#choose-your-setup) · [AI-assisted installation](#ai-assisted-installation) · [API limitations](#limits-and-verification) · [Hermes quiet mode](#how-to-avoid-extra-dot-dialogs)
 
 ## What Dot can do
 
@@ -11,6 +21,7 @@ Use your existing ChatGPT Dot as an optional Hermes Agent model or connect a loc
 | [Automatic image sharing](native/README.md#automatic-image-sharing) | ✅ | Opt in per Hermes profile to send eligible inline images without a prompt each time. Tool review has a separate setting. |
 | Screenshot text recognition (OCR) | ✅ | Extract text on your Mac and review it before sharing it with Dot. |
 | [Tool calling](native/README.md#reviewed-function-calls) | ✅ | Dot can request a tool the client offers. Adapter review is on by default and optional in Hermes. The client enforces its own permissions. |
+| [Agentic coding](#live-coding-test) | ✅ | With file and terminal tools enabled, Dot can reproduce a bug, edit files, run tests and use Git through Hermes. |
 | Multi-step tasks | ✅ | Return a matching tool result so Dot can answer or request the next step. Each chain allows up to 16 calls, one per turn. |
 | [Large tool results](#how-dot-works-in-hermes) | ✅ | Dot Native keeps the beginning and end of long output and marks the missing middle. |
 | Tool result checks | ✅ | The adapter rejects reused, expired or mismatched results. Pending calls expire after 30 minutes. |
@@ -19,11 +30,30 @@ Use your existing ChatGPT Dot as an optional Hermes Agent model or connect a loc
 | Token-by-token streaming | ❌ | The adapter sends streaming events only after Dot finishes replying. |
 | Separate Dot conversations | ❌ | All clients share one persistent Dot room. Resetting a local session does not erase that history. |
 
+## How tool calls work
+
+Dot proposes a function from the list your client supplies. The adapter validates the request, but the client decides whether to run it. For example, if Dot asks to run tests, the client runs the command and sends back the result with the matching call ID. Dot can then suggest a fix or request another tool. The HTTP server never runs the proposed command itself.
+
+The local API uses [reviewed calls](native/README.md#reviewed-function-calls). The optional quiet mode below applies only to the native Hermes plugin.
+
 ## How Dot works in Hermes
 
 1. **Hermes sends the current turn.** Dot Native sends your message, eligible images and a list of available functions to your existing ChatGPT Dot room. It doesn't copy the full Hermes transcript or system prompt. The room keeps its own history, even across local sessions.
 2. **Dot answers or requests one tool.** The plugin checks the proposed function and arguments against the tools Hermes offered. Hermes decides whether to run it under your existing permissions.
 3. **Hermes returns the result.** The plugin matches it to the pending call and accepts it only once. Dot can answer or ask for the next tool, up to 16 calls in a chain.
+
+### Live coding test
+
+Dot Native 0.5.4 completed a Python bug fix in a disposable Git repository. The task was to merge overlapping and touching time slots without losing nested intervals or changing the input list.
+
+| Step | Observed result |
+| --- | --- |
+| Reproduce | Dot read both files and ran the suite. One of two tests failed. |
+| Fix | Dot changed the merge logic and added tests for input mutation and disjoint intervals. All four tests passed. |
+| Deliver | Dot reviewed the diff, committed the changes and pushed to a local Git remote. The remote and local commit IDs matched. |
+| Verify independently | A fresh clone passed all four tests and 10,000 randomized comparisons against a separate reference implementation. Reintroducing the in-place sort caused the new mutation test to fail. |
+
+The live run used 13 Hermes tool calls in 124 seconds without manual intervention. It allowed reads and writes to two files and a fixed set of test and Git commands. It did not test GitHub authentication, unrestricted shell access or a large repository.
 
 ### What happens when a file or log is large?
 
