@@ -27,4 +27,18 @@ if ! current=$(hermes config get "$vision" 2>&1); then
     fi
     hermes config set "$vision" true
 fi
+# A completion may wait for result review, Dot, and the next proposal review.
+# Respect explicit provider/model overrides; verification flags unsafe limits.
+provider_timeout=providers.openai-dot-native.stale_timeout_seconds
+model_timeout=providers.openai-dot-native.models.dot-native.stale_timeout_seconds
+for key in "$model_timeout" "$provider_timeout"; do
+    if current=$(hermes config get "$key" 2>&1); then
+        break
+    elif [[ "$current" != "Config key not set: $key" ]]; then
+        printf '%s\n' 'Cannot inspect Dot timeout; leaving it unchanged.' >&2
+        exit 1
+    elif [[ "$key" == "$provider_timeout" ]]; then
+        hermes config set "$model_timeout" 600
+    fi
+done
 bash scripts/verify-native.sh

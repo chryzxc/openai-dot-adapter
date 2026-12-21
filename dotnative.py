@@ -54,7 +54,7 @@ def upload(room, token, account, data):
     raise DotError('Image upload unconfirmed; check Dot before retrying', 400)
 
 
-def ask(prompt, stop, wait=30, images=()):
+def ask(prompt, stop, wait=30, images=(), *, proposals=False):
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode()) > 8000:
         raise DotError('Native Dot accepts one text message up to 8000 bytes', 400)
     token, account = auth._credential()
@@ -67,7 +67,11 @@ def ask(prompt, stop, wait=30, images=()):
         if stop.is_set():
             raise DotError('Cancelled before upload', 400)
         attachments.append(upload(room, token, account, data))
-    text = ('Do not use tools or take actions. Start your reply with the exact prefix '
+    policy = ('The client runs listed functions after review. Never execute anything yourself. '
+              'For tasks needing local work, propose the next listed function now, not advice. '
+              'After each result continue until verified complete or blocked. Never claim unverified work. '
+              if proposals else 'Do not use tools or take actions. ')
+    text = (policy + 'Start your reply with the exact prefix '
             + tag + ' followed by a space and your answer. Message:\n' + prompt)
     start = time.monotonic()
     if stop.is_set():
@@ -111,7 +115,10 @@ class Client:
         if self.stop.is_set():
             raise DotError('Cancelled before sending', 400)
         prompt, schemas, required, images = self.prepare(kw)
-        answer = ask(prompt, self.stop, wait=90, images=images) if images else ask(prompt, self.stop)
+        options = {'wait': 90, 'images': images} if images else {}
+        if schemas:
+            options['proposals'] = True
+        answer = ask(prompt, self.stop, **options)
         calls = None
         if schemas or kw['messages'][-1]['role'] == 'tool':
             answer, calls = dotagent.parse(answer, schemas, required)

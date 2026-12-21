@@ -50,6 +50,12 @@ class NativePicker(unittest.TestCase):
             self.assertEqual(ask.call_count, 2)
             self.assertEqual(review.call_count, 2)
 
+    def test_review_watchdog(self):
+        from hermes_cli.timeouts import get_provider_stale_timeout
+        # A result review and the next call review can share one completion.
+        self.assertGreater(get_provider_stale_timeout(PROVIDER, MODEL) or 0, 2 * 180 + 90,
+                           'Allow time for both Dot reviews and the upstream reply')
+
     def test_profile(self):
         ctx = inventory.load_picker_context()
         options = inventory.build_model_options_payload(ctx, explicit_only=True)
