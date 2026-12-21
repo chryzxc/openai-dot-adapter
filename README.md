@@ -2,6 +2,24 @@
 
 Use your existing ChatGPT Dot as an optional Hermes Agent model or connect a local client through OpenAI Chat Completions, OpenAI Responses, or Anthropic Messages. Both paths work **without MCP, a tunnel, or a public endpoint**. This unofficial adapter uses an undocumented interface that may change.
 
+## What Dot can do
+
+| Feature | Support | How it works |
+| --- | :---: | --- |
+| Chat in Hermes Agent | ✅ | Select `dot-native` in Herm or the Hermes CLI without changing your default model. |
+| Image understanding | ✅ | Ask Dot about an inline PNG or JPEG, such as a screenshot of an error. |
+| [Automatic image sharing](native/README.md#automatic-image-sharing) | ✅ | Opt in per Hermes profile to send eligible inline images without a prompt each time. Tool approvals stay on. |
+| Screenshot text recognition (OCR) | ✅ | Extract text on your Mac and review it before sharing it with Dot. |
+| [Tool calling](native/README.md#reviewed-function-calls) | ✅ | Dot can request a tool the client offers. You review the request, and Hermes or the other client runs it under its own permissions. |
+| Multi-step tasks | ✅ | Return a reviewed tool result so Dot can answer or request the next step. Each chain allows up to 16 calls, one per turn. |
+| Tool result checks | ✅ | The adapter rejects reused, expired or mismatched results. Pending calls expire after 30 minutes. |
+| [Local sessions](#optional-local-sessions) | ✅ | The optional HTTP server can remember up to four recent text exchanges per named session. |
+| [Other AI clients](#other-clients) | ✅ | The local API supports subsets of OpenAI Chat Completions, OpenAI Responses and Anthropic Messages. |
+| Token-by-token streaming | ❌ | The adapter sends streaming events only after Dot finishes replying. |
+| Separate Dot conversations | ❌ | All clients share one persistent Dot room. Resetting a local session does not erase that history. |
+
+## Choose your setup
+
 | I want to… | Start here | What runs locally |
 | --- | --- | --- |
 | Pick Dot in Herm or the Hermes CLI | [Install Dot Native](#first-time-setup-dot-native) | A provider plugin on the Hermes host |
