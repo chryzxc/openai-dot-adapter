@@ -1,6 +1,6 @@
 # OpenAI Dot Adapter
 
-Use your existing ChatGPT Dot as an optional Hermes Agent model or connect a local client through the OpenAI Chat Completions format. Both paths work **without MCP, a tunnel, or a public endpoint**. This unofficial adapter uses an undocumented interface that may change.
+Use your existing ChatGPT Dot as an optional Hermes Agent model or connect a local client through OpenAI Chat Completions, OpenAI Responses, or Anthropic Messages. Both paths work **without MCP, a tunnel, or a public endpoint**. This unofficial adapter uses an undocumented interface that may change.
 
 | I want to… | Start here | What runs locally |
 | --- | --- | --- |
@@ -75,7 +75,40 @@ PY
 
 Configure a local non-browser client with base URL `http://127.0.0.1:8791/v1`, model `dot-native`, and the same bearer key. For a client launched from the same shell, use `OPENAI_API_KEY="$DOT_ADAPTER_KEY"` for that client only. Do not print or commit the key. Send a unique harmless phrase through the client and confirm a new reply in Dot. To stop the background server in that shell, run `kill "$adapter_pid"` and `unset DOT_ADAPTER_KEY`. Generate a fresh key on restart. Hermes does not need this server.
 
-The server handles `GET /v1/models` and `POST /v1/chat/completions` one at a time. It supports a single choice, text, image sharing or local OCR, and [reviewed function calls](native/README.md#reviewed-function-calls). Streaming returns one buffered event and `[DONE]`. This is not a full OpenAI API: no Responses endpoint, audio, token counts, or generation parameter guarantees. Disable automatic retries and fallback when testing.
+### Local API compatibility
+
+Use `dot-native`, set `api_key` from `DOT_ADAPTER_KEY`, and disable retries and fallback. The clients below are optional. The server uses only the Python standard library.
+
+| Format | Endpoint | SDK base URL | Auth |
+| --- | --- | --- | --- |
+| Discovery | `GET /v1/models` | `http://127.0.0.1:8791/v1` | Bearer |
+| Chat Completions | `POST /v1/chat/completions` | `http://127.0.0.1:8791/v1` | Bearer |
+| [OpenAI Responses](https://platform.openai.com/docs/api-reference/responses/create) | `POST /v1/responses` | `http://127.0.0.1:8791/v1` | Bearer |
+| [Anthropic Messages](https://platform.claude.com/docs/en/api/messages/create) | `POST /v1/messages` | `http://127.0.0.1:8791` | `x-api-key` or Bearer |
+
+### OpenCode
+
+Merge this provider into `opencode.json` without replacing other settings. Run `opencode run -m dotlocal/dot-native "Say hello"` in the shell where you exported the key. Tested with OpenCode 1.18.11 against a simulated Dot reply. Check [provider configuration](https://opencode.ai/docs/providers/) for other versions.
+
+```json
+{
+  "provider": {
+    "dotlocal": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Dot",
+      "options": {"baseURL": "http://127.0.0.1:8791/v1", "apiKey": "{env:DOT_ADAPTER_KEY}"},
+      "models": {"dot-native": {"name": "Dot Native"}}
+    }
+  }
+}
+```
+
+### Limits and verification
+
+- Text, inline PNG/JPEG and one [reviewed function call](native/README.md#reviewed-function-calls) per turn. The client runs the tool. Include the original user turn, returned call and matching text result in order. Automatic image sharing is Hermes-only.
+- One request at a time, one persistent Dot room. `store=false` does not erase Dot history. Only the current turn or reviewed result goes to Dot, not the full transcript. Chat Completions omits system prompts. Responses and Messages reject separate system/developer instructions, hosted tools and server-managed conversation state. Keep permissions in the client.
+- SSE events arrive **after** Dot finishes. Usage is unknown (null or zero placeholders). Output limits and sampling settings are not enforced. No parallel calls, WebSockets or guarantee of Codex CLI or Claude Code compatibility.
+- Run `python3 -m unittest discover -s tests` for local tests. Run `python3 checks/client_compat.py` with OpenCode installed, or `python3 checks/client_compat.py sdk` with OpenAI and Anthropic Python SDKs. Both use real clients and the loopback server with simulated Dot replies.
 
 ## Hermes Agent
 
