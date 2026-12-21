@@ -1,13 +1,28 @@
 """Optional native chat provider. Only the installer opts a profile in."""
 import os
+import threading
 from pathlib import Path
 
 from providers import register_provider
 from providers.base import ProviderProfile
-from . import dotnative
+from . import dotnative, sessions
 
 
 class NativeClient(dotnative.Client):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self._sessions = sessions.Sessions()
+        self._busy = threading.Lock()
+
+    def create(self, **kw):
+        if not self._busy.acquire(blocking=False):
+            raise dotnative.DotError("Another request is active on this client", 400)
+        try:
+            response = self._sessions.exchange(None, kw, owner=self)
+            return iter([response]) if kw.get("stream") else response
+        finally:
+            self._busy.release()
+
     @property
     def auto_images(self):
         home = Path(os.environ.get('HERMES_HOME') or Path.home()/'.hermes')

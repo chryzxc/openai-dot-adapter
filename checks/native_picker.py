@@ -15,6 +15,41 @@ def includes_native(payload):
 
 
 class NativePicker(unittest.TestCase):
+    def test_native_call_lifecycle(self):
+        import sys
+        from unittest.mock import patch
+        from providers import get_provider_profile
+
+        inventory.load_picker_context()
+        profile = get_provider_profile(PROVIDER)
+        assert profile is not None
+        client = profile.create_client()
+        assert client is not None
+        native = sys.modules[type(client).__module__].dotnative
+        create = client.chat.completions.create
+        user = {"role": "user", "content": "fixture"}
+        tools = [{"type": "function", "function": {"name": "lookup",
+                  "parameters": {"type": "object", "properties": {}}}}]
+        with patch.object(native, "ask") as ask, patch.object(native.dotagent, "review") as review:
+            ask.return_value = '{"name":"lookup","arguments":{}}'
+            chunk = next(create(messages=[user], tools=tools, stream=True))
+            msg = chunk.model_dump()["choices"][0]["delta"]
+            follow = [user, msg, dict(role="tool", tool_call_id=msg["tool_calls"][0]["id"],
+                                     content="fixture result")]
+            ask.return_value = '{"answer":"done"}'
+            other = profile.create_client()
+            assert other is not None
+            with self.assertRaises(native.DotError):
+                other.create(messages=follow, tools=tools)
+            answer = create(messages=follow, tools=tools)
+            self.assertEqual(answer.choices[0].message.content, "done")
+            with self.assertRaises(native.DotError):
+                create(messages=follow, tools=tools)
+            with self.assertRaises(native.DotError):
+                create(messages=[dict(user, content="界" * 3000)])
+            self.assertEqual(ask.call_count, 2)
+            self.assertEqual(review.call_count, 2)
+
     def test_profile(self):
         ctx = inventory.load_picker_context()
         options = inventory.build_model_options_payload(ctx, explicit_only=True)

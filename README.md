@@ -122,6 +122,12 @@ To abandon a task, send `DELETE /v1/session` with bearer authentication and the 
 
 ## Hermes Agent
 
+Hermes runs tools and controls approvals. Keep the same native client for a tool
+chain: each result must match its pending call and can be sent only once.
+Pending calls expire after 30 minutes or when the client is replaced. The plugin
+limits each chain to 16 calls and each prepared text prompt to 8,000 UTF-8 bytes.
+These checks are local. All clients still use the same persistent Dot room.
+
 Use **Dot Native** to chat with your existing ChatGPT Dot from [Hermes Agent](https://hermes-agent.nousresearch.com/docs). It sends text directly to your personal Dot chat. You don't need a bridge, a public port, or a scheduled job. Installing it leaves your default model unchanged.
 
 | Provider | Model | Use it for | Hermes tools |

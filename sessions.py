@@ -1,9 +1,12 @@
-"""Local state for the serial HTTP adapter. Never an upstream privacy boundary."""
+"""Local state for Hermes and the serial HTTP adapter. Never an upstream privacy boundary."""
 
 import json
 import re
 from time import monotonic
-from dotnative import Client, DotError
+if __package__:
+    from .dotnative import Client, DotError
+else:
+    from dotnative import Client, DotError
 
 TTL = 1800
 MAX_ENTRIES = 128
@@ -48,22 +51,32 @@ class Sessions:
                 del self.pending[key]
 
     def complete(self, name, args):
+        return self.exchange(name, args).model_dump()
+
+    def exchange(self, name, args, *, owner=None):
         self.expire()
-        messages = args["messages"]
+        messages = args.get("messages")
+        if not isinstance(messages, list) or not messages or not isinstance(messages[-1], dict):
+            raise DotError("Expected a message list", 400)
         last = messages[-1]
         step = 0
         key = None
-        if last["role"] == "tool":
-            key = (name, last["tool_call_id"])
-            record = self.pending.get(key)
-            calls = messages[-2]["tool_calls"]
-            if (
-                not record
-                or len(calls) != 1
-                or calls[0]["id"] != key[1]
-                or signature(calls[0]) != record[1]
-            ):
-                raise DotError("Expected an outstanding call from this session", 400)
+        if last.get("role") == "tool":
+            try:
+                key = (name, last["tool_call_id"])
+                record = self.pending[key]
+                previous = messages[-2]
+                calls = previous["tool_calls"]
+                if (
+                    previous["role"] != "assistant"
+                    or not isinstance(calls, list)
+                    or len(calls) != 1
+                    or calls[0]["id"] != key[1]
+                    or signature(calls[0]) != record[1]
+                ):
+                    raise ValueError()
+            except (KeyError, IndexError, TypeError, ValueError, RecursionError):
+                raise DotError("Expected an outstanding call from this session", 400) from None
             step = record[2]
             if step >= MAX_STEPS:
                 if args.get("tool_choice") not in (None, "auto", "none"):
@@ -75,6 +88,9 @@ class Sessions:
             raise DotError("Too many pending calls", 400)
         history = self.history.get(name, (0, []))[1]
         client = ContextClient(history)
+        if owner is not None:
+            client.stop = owner.stop
+            client.auto_images = owner.auto_images
         try:
             result = client.create(**args)
         finally:
@@ -82,7 +98,8 @@ class Sessions:
             if key and client.prepared:
                 del self.pending[key]
         stream = args.get("stream", False)
-        value = (next(result) if stream else result).model_dump()
+        response = next(result) if stream else result
+        value = response.model_dump()
         msg = value["choices"][0]["delta" if stream else "message"]
         deadline = monotonic() + TTL
         if msg.get("tool_calls"):
@@ -97,7 +114,7 @@ class Sessions:
             if len(self.history) >= MAX_ENTRIES:
                 del self.history[next(iter(self.history))]
             self.history[name] = (deadline, history)
-        return value
+        return response
 
 
 class ContextClient(Client):
