@@ -1,4 +1,6 @@
-# Fast setup with an AI agent
+# Legacy MCP bridge setup with an AI agent
+
+For Dot Native or the local Chat Completions API, use the [AI setup prompts in the README](../README.md#ai-assisted-installation) instead.
 
 An agent with a terminal (Hermes, Claude Code, Codex) can do almost all of the setup. Two steps stay with you:
 allowing Tailscale Funnel in the browser (once per machine) and adding the connector in ChatGPT.
