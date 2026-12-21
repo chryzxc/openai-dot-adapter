@@ -1,5 +1,7 @@
 # OpenAI Dot Adapter
 
+[Getting help](SUPPORT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [MIT license](LICENSE)
+
 Use your ChatGPT Dot from a coding agent, a local app or a script. Connect through the **local HTTP API** or select **Dot Native** in Hermes Agent. Neither path requires MCP, a tunnel or a public endpoint.
 
 | Client | How to connect | What was tested |
@@ -83,8 +85,8 @@ Copy **one** prompt into an assistant with terminal access on the target machine
 
 ```text
 Set up Dot Native on the host and profile serving my Hermes Agent. Check Git,
-GitHub CLI, Hermes CLI and access to chryzxc/openai-dot-adapter. Reuse a clean
-checkout or run gh repo clone chryzxc/openai-dot-adapter. Read README.md and
+Hermes CLI and access to GitHub. Reuse a clean
+checkout or run git clone https://github.com/chryzxc/openai-dot-adapter.git. Read README.md and
 native/README.md. Confirm my Dot has replied and I have a matching local login.
 Pause for interactive sign-in if needed. Never display credentials, raw logs or
 room IDs. Record the default provider and model, then run from the repo root:
@@ -101,8 +103,7 @@ could not verify. Check defaults again and tell me how to select dot-native.
 
 ```text
 Set up chryzxc/openai-dot-adapter for my local Chat Completions client. Ask
-which client if unclear. Reuse the checkout or clone with gh repo clone
-chryzxc/openai-dot-adapter. Read “Other clients” in README.md. Check Python 3.9+,
+which client if unclear. Reuse the checkout or clone with git clone https://github.com/chryzxc/openai-dot-adapter.git. Read “Other clients” in README.md. Check Python 3.9+,
 the matching Codex login and initialized Dot chat. Pause for sign-in if needed.
 Do not install Hermes, MCP or a tunnel. Run adapter.py on loopback only. Generate
 a private session key without printing it. Pass it only to the server and client
@@ -116,10 +117,10 @@ any unsupported features, and how to stop or restart the server.
 
 ## Other clients
 
-Use a trusted single-user machine with Python 3.9+, an existing Codex or Hermes OpenAI Codex login, and an initialized personal Dot conversation on the same account. With GitHub CLI signed in to an account that has private repo access, run these commands in Bash. Skip the clone if you already have the checkout.
+Use a trusted single-user machine with Python 3.9+, an existing Codex or Hermes OpenAI Codex login, and an initialized personal Dot conversation on the same account. Run these commands in Bash with Git installed. Skip the clone if you already have the checkout.
 
 ```bash
-gh repo clone chryzxc/openai-dot-adapter
+git clone https://github.com/chryzxc/openai-dot-adapter.git
 cd openai-dot-adapter
 export DOT_ADAPTER_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
 python3 adapter.py &
@@ -209,7 +210,7 @@ Run these steps in Bash as your normal user **on the machine running Hermes Agen
 ### 1. Get the prerequisites
 
 - Install [Hermes Agent with the CLI](https://hermesagent.com/docs/getting-started/installation), then reopen your terminal. The plugin installation was tested on macOS with Hermes Agent 1.0.3.
-- Install [Git](https://git-scm.com/downloads) and the [GitHub CLI](https://cli.github.com/). This repository is private. Ask the owner for read access and accept the invitation before cloning.
+- Install [Git](https://git-scm.com/downloads). Cloning this public repository does not require a GitHub account.
 - Open [ChatGPT](https://chatgpt.com/) with an account that has Dot. Open your personal Dot chat, send `Hello`, and wait for a reply. The plugin cannot enable Dot for an account that lacks access.
 
 Check that all three commands are available:
@@ -233,10 +234,10 @@ Complete the browser sign-in with the account from step 1. This adds a credentia
 
 ### 3. Download and install the plugin
 
-If GitHub CLI isn't signed in, run `gh auth login` and choose the GitHub account with repository access. From your projects directory:
+From your projects directory:
 
 ```bash
-gh repo clone chryzxc/openai-dot-adapter
+git clone https://github.com/chryzxc/openai-dot-adapter.git
 cd openai-dot-adapter
 bash scripts/install-native.sh
 hermes plugins list --plain --enabled | grep openai-dot-native
@@ -280,7 +281,7 @@ Hermes can fall back to another provider. For this request, check the new API-ca
 | Symptom | What to check |
 | --- | --- |
 | Dot sees a file reference instead of the screenshot | Run `bash scripts/install-native.sh` (0.4.3+) to enable native image input specifically for `dot-native`. The verification must report `test_desktop_attachment_review ... ok`. Start a fresh Dot Native chat. Both the live gateway’s two-line `vision_analyze` references and saved `@image:` references must point to intact files in the active profile’s native input cache. Enable [automatic image sharing](native/README.md#automatic-image-sharing) for inline attachments or choose **Send pixels** in the local preview for visual questions. OCR sends text only. |
-| GitHub says `Repository not found` | Run `gh auth status` locally and check the active account and private repository invitation. |
+| GitHub says `Repository not found` | Check the clone URL against `https://github.com/chryzxc/openai-dot-adapter.git`. No invitation is required. |
 | `no unexpired ChatGPT login` | Refresh the matching login in Codex or sign in again using step 2. The plugin doesn't refresh credentials. |
 | No Dot room found | Confirm Dot replied in step 1 and the local login belongs to that account. |
 | Only `openai-dot` → `dot` appears, or the CLI works but Herm omits `dot-native` | Upgrade using the commands below. Version 0.1.0 could appear in general listings but not Herm’s explicit list. Check both results from `bash scripts/verify-native.sh` on the gateway host. |

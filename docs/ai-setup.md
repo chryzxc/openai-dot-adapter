@@ -10,7 +10,7 @@ allowing Tailscale Funnel in the browser (once per machine) and adding the conne
 Paste this into the agent, in a session that can run shell commands on the Mac:
 
 ```text
-Set up the openai-dot provider for Hermes from the private repo chryzxc/openai-dot-adapter.
+Set up the openai-dot provider for Hermes from https://github.com/chryzxc/openai-dot-adapter.
 
 1. Clone it to ~/Projects/openai-dot-adapter with gh (skip if it exists; otherwise git pull).
 2. Read README.md, docs/setup.md and AGENTS.md before acting.

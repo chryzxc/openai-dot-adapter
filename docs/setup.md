@@ -13,13 +13,12 @@ credentials and skips work that is already done.
 | [`uv`](https://docs.astral.sh/uv/) | `uv --version` (`brew install uv`) |
 | Tailscale, signed in, with Funnel allowed for this machine | `tailscale status` |
 | A ChatGPT account with a dot, and the Codex app or CLI signed in to **the same account** | `~/.codex/auth.json` exists |
-| GitHub CLI (only to clone this private repo) | `gh auth status` |
 
 The Codex login matters: `dotwake.py` reuses it to message the dot. If ChatGPT and Codex are signed in to
 different accounts, the wake goes to the wrong dot and tasks sit in `queued`.
 
 ```bash
-gh repo clone chryzxc/openai-dot-adapter ~/Projects/openai-dot-adapter
+git clone https://github.com/chryzxc/openai-dot-adapter.git ~/Projects/openai-dot-adapter
 cd ~/Projects/openai-dot-adapter
 ```
 

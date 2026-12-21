@@ -1,4 +1,6 @@
-# Security
+# Legacy bridge security
+
+For Dot Native, the local API or private vulnerability reports, see the [repository security policy](../SECURITY.md). The exposure details below apply only to the optional bridge.
 
 ## Exposure
 
