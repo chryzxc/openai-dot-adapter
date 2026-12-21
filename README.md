@@ -103,10 +103,20 @@ Merge this provider into `opencode.json` without replacing other settings. Run `
 }
 ```
 
+### Optional local sessions
+
+Send `X-Dot-Session: project-a` on every request for a task. With the Python SDKs, pass `extra_headers={"X-Dot-Session": "project-a"}` to each create call. Use 1–64 ASCII letters, digits, underscores or hyphens. Omit the header to keep no local text history.
+
+The server keeps up to four plain-text exchanges per name in memory. It adds the newest complete exchanges that fit the 8,000-byte prompt budget, never dropping the current request to make room. Image turns and tool results are not saved as history. The server keeps up to 128 histories and expires them after 30 minutes of inactivity.
+
+Return the original function call and its result together, using the same session header (or none). Each call ID is single-use, expires after 30 minutes and must match the issued function name and arguments. You can correct a rejected input before delivery. After a timeout, check the room before starting over. A named session can have one outstanding call; chains stop at 16 calls. The server allows 128 pending calls in total.
+
+To abandon a task, send `DELETE /v1/session` with bearer authentication and the same `X-Dot-Session` header. This clears that name’s local history and pending call. Restarting clears all local state. **Neither action clears the shared Dot room.** Names are not access controls or separate upstream conversations.
+
 ### Limits and verification
 
 - Text, inline PNG/JPEG and one [reviewed function call](native/README.md#reviewed-function-calls) per turn. The client runs the tool. Include the original user turn, returned call and matching text result in order. Automatic image sharing is Hermes-only.
-- One request at a time, one persistent Dot room. `store=false` does not erase Dot history. Only the current turn or reviewed result goes to Dot, not the full transcript. Chat Completions omits system prompts. Responses and Messages reject separate system/developer instructions, hosted tools and server-managed conversation state. Keep permissions in the client.
+- One request at a time, one persistent Dot room. `store=false` does not erase Dot history. By default, only the current turn or reviewed result goes to Dot. Named sessions can also send recent text exchanges. Chat Completions omits system prompts. Responses and Messages reject separate system/developer instructions, hosted tools and server-managed conversation state. Keep permissions in the client.
 - SSE events arrive **after** Dot finishes. Usage is unknown (null or zero placeholders). Output limits and sampling settings are not enforced. No parallel calls, WebSockets or guarantee of Codex CLI or Claude Code compatibility.
 - Run `python3 -m unittest discover -s tests` for local tests. Run `python3 checks/client_compat.py` with OpenCode installed, or `python3 checks/client_compat.py sdk` with OpenAI and Anthropic Python SDKs. Both use real clients and the loopback server with simulated Dot replies.
 

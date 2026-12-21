@@ -104,10 +104,13 @@ class Client:
 
     close = cancel
 
+    def prepare(self, kw):
+        return dotagent.prepare(kw, auto_images=self.auto_images)
+
     def create(self, **kw):
         if self.stop.is_set():
             raise DotError('Cancelled before sending', 400)
-        prompt, schemas, required, images = dotagent.prepare(kw, auto_images=self.auto_images)
+        prompt, schemas, required, images = self.prepare(kw)
         answer = ask(prompt, self.stop, wait=90, images=images) if images else ask(prompt, self.stop)
         calls = None
         if schemas or kw['messages'][-1]['role'] == 'tool':

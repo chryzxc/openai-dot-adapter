@@ -6,11 +6,16 @@ import os
 import secrets
 
 import protocols
-from dotnative import Client, DotError
+import sessions
+from dotnative import DotError
 
 
 class LocalServer(HTTPServer):
     auth: bytes
+    state: sessions.Sessions
+
+    def service_actions(self):
+        self.state.expire()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -62,6 +67,14 @@ class Handler(BaseHTTPRequestHandler):
                     ],
                 },
             )
+        if self.command == "DELETE" and self.path == "/v1/session":
+            try:
+                self.server.state.reset(sessions.label(self.headers))
+            except ValueError:
+                return self.respond(
+                    400, {"error": {"message": "Named session required"}}
+                )
+            return self.respond(200, {"reset": True})
         if self.command != "POST" or self.path not in (
             "/v1/chat/completions",
             "/v1/messages",
@@ -78,15 +91,12 @@ class Handler(BaseHTTPRequestHandler):
             stream = request.get("stream", False)
             if not isinstance(stream, bool):
                 raise ValueError()
-            if self.path == "/v1/chat/completions":
-                result = Client().create(**request)
-                value = (next(result) if stream else result).model_dump()
-            else:
-                anthropic = self.path == "/v1/messages"
-                args = protocols.translate(request, anthropic)
-                value = protocols.encode(
-                    Client().create(**args).model_dump(), anthropic
-                )
+            chat = self.path == "/v1/chat/completions"
+            anthropic = self.path == "/v1/messages"
+            args = request if chat else protocols.translate(request, anthropic)
+            value = self.server.state.complete(sessions.label(self.headers), args)
+            if not chat:
+                value = protocols.encode(value, anthropic)
         except DotError as exc:
             return self.respond(400, {"error": {"message": str(exc)}})
         except (ValueError, KeyError, TypeError, AttributeError, IndexError):
@@ -104,7 +114,7 @@ class Handler(BaseHTTPRequestHandler):
             )
         self.respond(200, value, stream)
 
-    do_GET = do_POST = handle_request
+    do_GET = do_POST = do_DELETE = handle_request
 
 
 def server(key, port=8791):
@@ -113,6 +123,7 @@ def server(key, port=8791):
             "Set DOT_ADAPTER_KEY to a private random key of at least 32 ASCII characters"
         )
     http = LocalServer(("127.0.0.1", port), Handler)
+    http.state = sessions.Sessions()
     http.auth = ("Bearer " + key).encode()
     return http
 

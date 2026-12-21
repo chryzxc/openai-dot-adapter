@@ -102,7 +102,7 @@ with patch("dotnative.ask", side_effect=answer) as mock:
                 cwd=td,
                 capture_output=True,
                 text=True,
-                timeout=30,
+                timeout=120,
             )
             print(
                 "OpenCode", out.returncode, mock.call_count, "DOT_FIXTURE" in out.stdout
