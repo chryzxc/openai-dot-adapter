@@ -20,6 +20,19 @@ class PortableReview(unittest.TestCase):
         self.assertEqual(Path(command[-2]).name, 'dotreview.py')
         self.assertNotIn('demo', str(command))
 
+    @patch('sys.platform', 'win32')
+    @patch('secrets.token_hex', return_value='abcdef')
+    @patch('builtins.open')
+    def test_windows_console(self, opened, code):
+        import dotreview
+        stream = opened.return_value.__enter__.return_value
+        stream.readline.return_value = 'abcdef\n'
+        self.assertEqual(dotreview.review(b'demo'), 'approved')
+        self.assertEqual([c.args[0] for c in opened.call_args_list], ['CONIN$', 'CONOUT$'])
+        stream.isatty.return_value = False
+        self.assertEqual(dotreview.review(b'demo'), 'denied')
+
+    @unittest.skipIf(sys.platform == 'win32', 'POSIX detached session')
     def test_piped_input_cannot_approve(self):
         helper = Path(dotagent.__file__).with_name('dotreview.py')
         self.assertTrue(helper.is_file())

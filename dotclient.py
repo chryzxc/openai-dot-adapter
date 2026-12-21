@@ -5,7 +5,6 @@ conversation and the tool list, and whose instructions ask for a JSON result nam
 or the final answer. Hermes runs the tools itself and sends the results back as the next turn.
 """
 import copy
-import fcntl
 import json
 import os
 import re
@@ -57,6 +56,7 @@ class Waker:
     def nudge(self, task_id=None):
         """Send one wake message unless any process sent one within the cooldown. Never raises."""
         try:
+            import fcntl  # Only the legacy bridge uses POSIX locks.
             os.makedirs(os.path.dirname(self.stamp), exist_ok=True)
             with open(self.stamp, 'a+') as f:
                 fcntl.flock(f, fcntl.LOCK_EX)

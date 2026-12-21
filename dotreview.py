@@ -9,8 +9,12 @@ import sys
 
 def review(data):
     # stdin is untrusted request data, never a source of consent.
-    with open('/dev/tty', 'r') as reader, open('/dev/tty', 'w') as writer:
-        if os.tcgetpgrp(reader.fileno()) != os.getpgrp():
+    windows = sys.platform == 'win32'
+    devices = ('CONIN$', 'CONOUT$') if windows else ('/dev/tty', '/dev/tty')
+    with open(devices[0], 'r') as reader, open(devices[1], 'w') as writer:
+        if not reader.isatty() or not writer.isatty():
+            return 'denied'
+        if not windows and os.tcgetpgrp(reader.fileno()) != os.getpgrp():
             return 'denied'
         text = ''.join(c if c.isprintable() or c == '\n' else ascii(c)
                        for c in data.decode('ascii'))

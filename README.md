@@ -6,7 +6,7 @@ Use your ChatGPT Dot directly in **Hermes Agent** or connect another app through
 
 | What do you use? | Start here | What you install |
 | --- | --- | --- |
-| Hermes Agent CLI or Herm desktop | [Copy the Hermes setup prompt](#hermes-agent-or-herm-desktop) or [install manually](#first-time-setup-dot-native) | Dot Native on the Hermes host. No API server. |
+| Hermes Agent CLI | [Copy the Hermes setup prompt](#hermes-agent) or [install manually](#first-time-setup-dot-native) | Dot Native on the Hermes host. No API server. |
 | Another app, agent or script | [Copy the client setup prompt](#another-local-client) or [start the local API](#other-clients) | A Python server on `127.0.0.1:8791`. No Hermes required. |
 
 **Before either setup:** Open your personal Dot in [ChatGPT](https://chatgpt.com/), send `Hello` and wait for a reply. You also need a local Codex or Hermes `openai-codex` login for that same account. [Sign-in instructions](#2-sign-in-with-the-same-chatgpt-account). A browser session or an OpenAI API key alone won't work.
@@ -14,12 +14,12 @@ Use your ChatGPT Dot directly in **Hermes Agent** or connect another app through
 > [!IMPORTANT]
 > This unofficial adapter uses an undocumented interface. All clients share one persistent Dot conversation. Use one client at a time and keep secrets out of prompts, screenshots and tool results.
 
-### Linux and macOS
+### Platforms
 
-Herm desktop is optional. Use the Hermes Agent CLI, or run the [standalone API](#other-clients) without Herm or Hermes Agent. Both paths work on Linux and macOS. Native Windows is not supported; WSL2 is unverified.
+Run the [standalone API](#other-clients) on Linux, macOS or [Windows](#windows-powershell) without installing Hermes Agent. The optional Hermes Agent plugin uses Bash on Linux or macOS.
 
 - **Linux:** Text and tool review need no Swift or third-party Python packages. Run in a foreground terminal for approvals. If you started the API in the background as shown below, run `fg` before requesting reviewed actions from a separate client. A service without a terminal cannot approve them.
-- **Optional Linux images:** Install Pillow in the Python environment running the adapter or plugin (`python3 -m pip install Pillow` in a virtual environment). Preview requires a graphical session and Tk with ImageTk. For OCR, install Tesseract. Debian/Ubuntu system Python packages: `python3-pil`, `python3-pil.imagetk`, `python3-tk`, `tesseract-ocr`.
+- **Optional Linux and Windows images:** Install Pillow in the Python environment running the adapter or plugin (`python3 -m pip install Pillow` in a virtual environment). Preview requires a graphical session and Tk with ImageTk. For OCR, install Tesseract. Debian/Ubuntu system Python packages: `python3-pil`, `python3-pil.imagetk`, `python3-tk`, `tesseract-ocr`.
 - **macOS:** The native review helper uses Swift and an interactive desktop. Only the separate legacy bridge setup requires a Mac.
 
 [Features](#what-dot-can-do) · [Troubleshooting](#troubleshooting) · [Update or disable](#update-or-disable-dot-native) · [API compatibility](#local-api-compatibility) · [Privacy](SECURITY.md)
@@ -28,7 +28,7 @@ Herm desktop is optional. Use the Hermes Agent CLI, or run the [standalone API](
 
 Paste **one** prompt into an assistant with terminal access on the machine that will run the adapter. You don't need to clone the repository first. Complete any interactive sign-in yourself.
 
-### Hermes Agent or Herm desktop
+### Hermes Agent
 
 ```text
 Install Dot Native on the host and profile serving my Hermes Agent.
@@ -68,7 +68,7 @@ any unsupported features, and how to stop or restart the server.
 
 ## First-time setup: Dot Native
 
-Run these commands in Bash as your normal user on the **machine running Hermes**. If Herm connects to a remote gateway, install on the gateway host. For a custom profile, set `HERMES_HOME` to that profile's directory in the same shell before installing or verifying.
+Run these commands in Bash as your normal user on the **machine running Hermes**. If your client connects to a remote gateway, install on the gateway host. For a custom profile, set `HERMES_HOME` to that profile's directory in the same shell before installing or verifying.
 
 ### 1. Get the prerequisites
 
@@ -111,7 +111,7 @@ The installer copies the plugin into `${HERMES_HOME:-$HOME/.hermes}/plugins/open
 | Installer result | Meaning |
 | --- | --- |
 | `test_profile ... ok` | This Hermes profile offers `openai-dot-native` → `dot-native`. |
-| `test_running_gateway ... ok` | The running gateway lists the model for Herm desktop. |
+| `test_running_gateway ... ok` | The running gateway lists the model for connected clients. |
 | `test_running_gateway ... skipped` | CLI users can continue. For desktop, check the gateway host and profile, then rerun verification when the gateway is ready. |
 
 To repeat the local checks without sending a message or restarting the gateway:
@@ -123,7 +123,7 @@ bash scripts/verify-native.sh
 <details>
 <summary>Why does Hermes show an API key entry?</summary>
 
-Herm lists explicitly configured providers. The installer adds a non-secret marker named `Dot Native (local session)` so the model appears in the picker. Hermes labels it `api_key`, but it grants no access. Do not replace it with a real key. The login from step 2 authorizes the connection.
+Some clients list only explicitly configured providers. The installer adds a non-secret marker named `Dot Native (local session)` so the model appears in the picker. Hermes labels it `api_key`, but it grants no access. Do not replace it with a real key. The login from step 2 authorizes the connection.
 
 </details>
 
@@ -143,7 +143,7 @@ Hermes can fall back to another provider. For this request, check the new API-ca
 
 **Terminal:** `hermes chat --provider openai-dot-native -m dot-native`
 
-**Herm desktop:** Connect to the same gateway and profile you installed into. Start a new chat, click the model name beside the message box, refresh the model list, and search for **`dot-native`** across providers. Choose `dot-native` under `openai-dot-native`. The shorter `openai-dot` → `dot` is the legacy bridge, not an alias.
+**Gateway clients:** Connect to the same gateway and profile you installed into. Refresh the model list in a new chat and search for **`dot-native`** across providers. Choose `dot-native` under `openai-dot-native`. The shorter `openai-dot` → `dot` is the legacy bridge, not an alias.
 
 **You're done.** You can skip the local API and legacy bridge. See [how tool calls work](#how-tool-calls-work) or [optional sharing settings](#how-to-avoid-extra-dot-dialogs).
 
@@ -155,9 +155,9 @@ Hermes can fall back to another provider. For this request, check the new API-ca
 | GitHub says `Repository not found` | Check the clone URL against `https://github.com/chryzxc/openai-dot-adapter.git`. No invitation is required. |
 | `no unexpired ChatGPT login` | Refresh the matching login in Codex or sign in again using step 2. The plugin doesn't refresh credentials. |
 | No Dot room found | Confirm Dot replied in step 1 and the local login belongs to that account. |
-| Only `openai-dot` → `dot` appears, or the CLI works but Herm omits `dot-native` | Upgrade using the commands below. Version 0.1.0 could appear in general listings but not Herm’s explicit list. Check the profile and gateway results from `bash scripts/verify-native.sh` on the gateway host. |
+| Only `openai-dot` → `dot` appears, or the CLI works but your client omits `dot-native` | Upgrade using the commands below. Version 0.1.0 could appear in general listings but not in the explicit provider list. Check the profile and gateway results from `bash scripts/verify-native.sh` on the gateway host. |
 | Profile passes, gateway fails or skips | Check the gateway host, `HERMES_HOME`, and `hermes gateway status`. If the gateway still has the old plugin after reload, arrange a restart when it’s idle, then rerun the check. |
-| Profile and gateway pass but the row is missing | Confirm Herm is connected to that gateway and profile. Refresh the picker in a new chat, check for hidden models, and search for `dot-native` rather than browsing the legacy provider. |
+| Profile and gateway pass but the row is missing | Confirm your client is connected to that gateway and profile. Refresh the picker in a new chat, check for hidden models, and search for `dot-native` rather than browsing the legacy provider. |
 | `127.0.0.1:8788`, `dot2api unreachable`, or Claude answered | The port belongs to the legacy bridge. Check the provider on the reply and repeat step 4 with `openai-dot-native`. |
 | Timeout or unconfirmed send | Check ChatGPT before retrying. Cancelling the wait doesn't retract a sent message. |
 
@@ -188,7 +188,29 @@ See [Dot Native details](native/README.md) for reply matching, credentials, and 
 
 ## Other clients
 
-**Skip this section if you installed Dot Native for Hermes.** For other clients, use Bash on a trusted single-user machine with Git and Python 3.9+. Confirm your personal Dot has replied and your local Codex or Hermes login matches that account. You don't need to install Hermes if you already use Codex CLI.
+**Skip this section if you installed Dot Native for Hermes.** For other clients, use PowerShell or Bash on a trusted single-user machine with Git and Python 3.9+. Confirm your personal Dot has replied and your local Codex or Hermes login matches that account. You don't need to install Hermes if you already use Codex CLI.
+
+### Windows PowerShell
+
+Use the standalone API directly on Windows. You don't need WSL or the Bash plugin installer. If you already cloned the repository, skip the first two lines and open PowerShell in the checkout.
+
+```powershell
+git clone https://github.com/chryzxc/openai-dot-adapter.git
+cd openai-dot-adapter
+py -3 -m venv .venv
+$env:DOT_ADAPTER_KEY = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
+$server = Start-Process -FilePath .\.venv\Scripts\python.exe -ArgumentList 'adapter.py' -PassThru
+```
+
+Once the server is listening, check discovery in the original PowerShell window:
+
+```powershell
+(Invoke-RestMethod http://127.0.0.1:8791/v1/models -Headers @{Authorization = "Bearer $env:DOT_ADAPTER_KEY"}).data.id
+```
+
+Expect `dot-native`. Use the client settings in step 4 below. Keep the server console open for reviews. When finished, run `Stop-Process -InputObject $server` and `Remove-Item Env:DOT_ADAPTER_KEY`. CI checks the local endpoint, not a live Dot account or interactive console.
+
+### Linux and macOS (Bash)
 
 **1. Download the adapter.** If you already have the checkout, open it and skip this block.
 
@@ -235,7 +257,7 @@ unset DOT_ADAPTER_KEY adapter_pid
 
 ### Local API compatibility
 
-Use `dot-native`, set `api_key` from `DOT_ADAPTER_KEY`, and disable retries and fallback. The clients below are optional. Text requests use only the Python standard library. See [Linux and macOS](#linux-and-macos) for optional image dependencies.
+Use `dot-native`, set `api_key` from `DOT_ADAPTER_KEY`, and disable retries and fallback. The clients below are optional. Text requests use only the Python standard library. See [Platforms](#platforms) for optional image dependencies.
 
 | Format | Endpoint | SDK base URL | Auth |
 | --- | --- | --- | --- |
@@ -282,7 +304,7 @@ To abandon a task, send `DELETE /v1/session` with bearer authentication and the 
 
 | Client | How to connect | What was tested |
 | --- | --- | --- |
-| Hermes Agent (Herm or CLI) | [Install Dot Native](#first-time-setup-dot-native) and select `dot-native`. No HTTP server needed. | [Live coding test](#live-coding-test) with file edits, tests and a push to a local Git remote. |
+| Hermes Agent CLI | [Install Dot Native](#first-time-setup-dot-native) and select `dot-native`. No HTTP server needed. | [Live coding test](#live-coding-test) with file edits, tests and a push to a local Git remote. |
 | Apps and scripts using OpenAI or Anthropic SDKs | [Run the local API](#other-clients) and point the SDK at the [matching endpoint](#local-api-compatibility). | Text and tool calls with simulated Dot replies. The API supports subsets of Chat Completions, Responses and Messages. |
 | OpenCode | [Configure a custom provider](#opencode) using the local API. | OpenCode 1.18.11 with a simulated Dot reply. |
 
@@ -290,7 +312,7 @@ To abandon a task, send `DELETE /v1/session` with bearer authentication and the 
 
 | Feature | Support | How it works |
 | --- | :---: | --- |
-| Chat in Hermes Agent | ✅ | Select `dot-native` in Herm or the Hermes CLI without changing your default model. |
+| Chat in Hermes Agent | ✅ | Select `dot-native` in the Hermes CLI without changing your default model. |
 | Image understanding | ✅ | Ask Dot about an inline PNG or JPEG, such as a screenshot of an error. |
 | [Automatic image sharing](native/README.md#automatic-image-sharing) | ✅ | Opt in per Hermes profile to send eligible inline images without a prompt each time. Tool review has a separate setting. |
 | Screenshot text recognition (OCR) | ✅ | Extract text locally and review it before sharing it with Dot. |
