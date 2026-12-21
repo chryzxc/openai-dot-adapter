@@ -120,6 +120,19 @@ class NativePicker(unittest.TestCase):
                     client.chat.completions.create(model=MODEL, messages=[{'role': 'user', 'content': live}])
                     encode.assert_called_once_with('encode', png)
                     self.assertEqual(ask.call_args.kwargs['images'], [png])
+                tools_flag = flag.with_name('auto-tools')
+                tools_flag.touch()
+                with patch.object(adapter.subprocess, 'run') as launch, \
+                        patch.object(sys.modules[type(client).__module__].dotnative, 'ask') as send:
+                    launch.return_value.stdout = b''
+                    for ref in (reference('Describe', images), f'@image:{path}',
+                                f'[Image attached at: {path}]',
+                                f'[The user attached an image: {path.name}]\n[Examine it with the vision_analyze tool using image_url: {path}]'):
+                        with self.assertRaisesRegex(adapter.DotError, 'attach.*inline'):
+                            client.create(messages=[dict(role='user', content=ref)])
+                    launch.assert_not_called()
+                    send.assert_not_called()
+                tools_flag.unlink()
             for content in (reference('Describe', images), live):
                 if content is live:
                     flag.unlink()

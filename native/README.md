@@ -11,7 +11,7 @@ dir="${HERMES_HOME:-$HOME/.hermes}/plugin-data/openai-dot-native"
 mkdir -p "$dir" && touch "$dir/auto-images"
 ```
 
-Remove the `auto-images` file to restore previews. The provider checks it on each request. Path-only images still require review. Tool review is configured separately. The standalone adapter ignores this setting.
+Remove the `auto-images` file to restore previews. The provider checks it on each request. Path-only images normally require review. With both `auto-images` and `auto-tools` enabled, Dot never opens a review window. References without matching inline pixels stop with an inline error instead of uploading a local file. Both flags live outside the plugin and survive reinstalls. Tool review is configured separately. The standalone adapter ignores this setting.
 
 ## Why a plugin can be enabled but missing in Herm
 

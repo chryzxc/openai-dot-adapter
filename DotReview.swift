@@ -11,8 +11,11 @@ if CommandLine.arguments.last == "ocr" {
     }
     exit(0)
 }
-let app = NSApplication.shared
-app.setActivationPolicy(.accessory)
+func reviewApp() -> NSApplication {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    return app
+}
 if ["image", "encode"].contains(CommandLine.arguments.last ?? "") {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil),
           CGImageSourceGetCount(source) == 1,
@@ -30,6 +33,7 @@ if ["image", "encode"].contains(CommandLine.arguments.last ?? "") {
         print("png:" + png.base64EncodedString())
         exit(0)
     }
+    let app = reviewApp()
     let panel = NSAlert()
     panel.messageText = "Share this image with the persistent Dot room?"
     panel.informativeText = "Pixels may include private information. OCR only keeps pixels on this Mac. You will review the message next."
@@ -48,6 +52,8 @@ if ["image", "encode"].contains(CommandLine.arguments.last ?? "") {
     }
     exit(0)
 }
+guard CommandLine.arguments.last == "review" else { exit(1) }
+let app = reviewApp()
 let alert = NSAlert()
 alert.messageText = "Dot Adapter — review untrusted data"
 alert.informativeText = "Scroll to review everything. Reject unexpected requests and secrets."

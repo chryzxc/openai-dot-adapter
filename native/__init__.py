@@ -17,8 +17,13 @@ class NativeClient(dotnative.Client):
     def create(self, **kw):
         if not self._busy.acquire(blocking=False):
             raise dotnative.DotError("Another request is active on this client", 400)
+        guard = dotnative.dotagent.no_dialogs
         try:
-            response = self._sessions.exchange(None, kw, owner=self)
+            token = guard.set(self.auto_images and self.auto_tools)
+            try:
+                response = self._sessions.exchange(None, kw, owner=self)
+            finally:
+                guard.reset(token)
             return iter([response]) if kw.get("stream") else response
         finally:
             self._busy.release()

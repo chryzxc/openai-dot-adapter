@@ -1,5 +1,6 @@
 """Convert client turns into bounded requests. Never dispatch a tool here."""
 import base64
+from contextvars import ContextVar
 import hashlib
 import json
 import os
@@ -19,7 +20,15 @@ def check(ok):
         raise DotError('Invalid Dot request, attachment or structured reply', 400)
 
 
+# Only noninteractive helpers may run during a quiet native request.
+no_dialogs = ContextVar('dot_no_dialogs', default=False)
+
+
 def local(mode, data):
+    if no_dialogs.get() and mode not in ('encode', 'ocr'):
+        if mode == 'image':
+            raise DotError('Image reference not sent; attach the image inline instead', 400)
+        raise DotError('Dot cannot open a review dialog in quiet mode', 400)
     try:
         return subprocess.run(['/usr/bin/swift', str(Path(__file__).resolve().with_name('DotReview.swift')), mode],
                               input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
