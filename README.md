@@ -12,7 +12,15 @@ Use your ChatGPT Dot directly in **Hermes Agent** or connect another app through
 **Before either setup:** Open your personal Dot in [ChatGPT](https://chatgpt.com/), send `Hello` and wait for a reply. You also need a local Codex or Hermes `openai-codex` login for that same account. [Sign-in instructions](#2-sign-in-with-the-same-chatgpt-account). A browser session or an OpenAI API key alone won't work.
 
 > [!IMPORTANT]
-> This unofficial adapter uses an undocumented interface. All clients share one persistent Dot conversation. Use one client at a time and keep secrets out of prompts, screenshots and tool results. Reviewed tool calls and screenshot OCR need an interactive Mac with Swift (`swift --version`).
+> This unofficial adapter uses an undocumented interface. All clients share one persistent Dot conversation. Use one client at a time and keep secrets out of prompts, screenshots and tool results.
+
+### Linux and macOS
+
+Herm desktop is optional. Use the Hermes Agent CLI, or run the [standalone API](#other-clients) without Herm or Hermes Agent. Both paths work on Linux and macOS. Native Windows is not supported; WSL2 is unverified.
+
+- **Linux:** Text and tool review need no Swift or third-party Python packages. Run in a foreground terminal for approvals. If you started the API in the background as shown below, run `fg` before requesting reviewed actions from a separate client. A service without a terminal cannot approve them.
+- **Optional Linux images:** Install Pillow in the Python environment running the adapter or plugin (`python3 -m pip install Pillow` in a virtual environment). Preview requires a graphical session and Tk with ImageTk. For OCR, install Tesseract. Debian/Ubuntu system Python packages: `python3-pil`, `python3-pil.imagetk`, `python3-tk`, `tesseract-ocr`.
+- **macOS:** The native review helper uses Swift and an interactive desktop. Only the separate legacy bridge setup requires a Mac.
 
 [Features](#what-dot-can-do) · [Troubleshooting](#troubleshooting) · [Update or disable](#update-or-disable-dot-native) · [API compatibility](#local-api-compatibility) · [Privacy](SECURITY.md)
 
@@ -155,7 +163,7 @@ Hermes can fall back to another provider. For this request, check the new API-ca
 
 ### Privacy and limitations
 
-**Every session shares the same Dot history.** Use one conversation at a time. The 8,000-byte request budget includes function and parameter names, current text, and any approved OCR or tool result. Messages persist in ChatGPT. Avoid sensitive data. Dot retains its own permissions. [Review the privacy limits and macOS requirements](native/README.md#reviewed-function-calls) before using tools.
+**Every session shares the same Dot history.** Use one conversation at a time. The 8,000-byte request budget includes function and parameter names, current text, and any approved OCR or tool result. Messages persist in ChatGPT. Avoid sensitive data. Dot retains its own permissions. [Review the privacy limits and platform requirements](native/README.md#reviewed-function-calls) before using tools.
 
 Two short replies took 4.8 and 5.1 seconds at the provider, about 9–11 seconds including CLI startup. These are individual tests, not a latency guarantee.
 
@@ -227,7 +235,7 @@ unset DOT_ADAPTER_KEY adapter_pid
 
 ### Local API compatibility
 
-Use `dot-native`, set `api_key` from `DOT_ADAPTER_KEY`, and disable retries and fallback. The clients below are optional. The server uses only the Python standard library.
+Use `dot-native`, set `api_key` from `DOT_ADAPTER_KEY`, and disable retries and fallback. The clients below are optional. Text requests use only the Python standard library. See [Linux and macOS](#linux-and-macos) for optional image dependencies.
 
 | Format | Endpoint | SDK base URL | Auth |
 | --- | --- | --- | --- |
@@ -285,7 +293,7 @@ To abandon a task, send `DELETE /v1/session` with bearer authentication and the 
 | Chat in Hermes Agent | ✅ | Select `dot-native` in Herm or the Hermes CLI without changing your default model. |
 | Image understanding | ✅ | Ask Dot about an inline PNG or JPEG, such as a screenshot of an error. |
 | [Automatic image sharing](native/README.md#automatic-image-sharing) | ✅ | Opt in per Hermes profile to send eligible inline images without a prompt each time. Tool review has a separate setting. |
-| Screenshot text recognition (OCR) | ✅ | Extract text on your Mac and review it before sharing it with Dot. |
+| Screenshot text recognition (OCR) | ✅ | Extract text locally and review it before sharing it with Dot. |
 | [Tool calling](native/README.md#reviewed-function-calls) | ✅ | Dot can request a tool the client offers. Adapter review is on by default and optional in Hermes. The client enforces its own permissions. |
 | [Agentic coding](#live-coding-test) | ✅ | With file and terminal tools enabled, Dot can reproduce a bug, edit files, run tests and use Git through Hermes. |
 | Multi-step tasks | ✅ | Return a matching tool result so Dot can answer or request the next step. Each chain allows up to 16 calls, one per turn. |
@@ -343,7 +351,7 @@ Use **Dot Native** to chat with your existing ChatGPT Dot from [Hermes Agent](ht
 
 | Provider | Model | Use it for | Hermes tools |
 | --- | --- | --- | --- |
-| `openai-dot-native` | `dot-native` | Shared Dot room and macOS image sharing or local OCR | Reviewed function calls on macOS |
+| `openai-dot-native` | `dot-native` | Shared Dot room and image sharing or local OCR | Reviewed function calls on Linux and macOS |
 | `openai-dot` | `dot` | [Legacy bridge](#legacy-bridge) with a self-hosted task queue and public MCP connector | Yes, run locally by Hermes |
 
 Both providers are experimental. They use an undocumented ChatGPT interface, and quota accounting is unverified.

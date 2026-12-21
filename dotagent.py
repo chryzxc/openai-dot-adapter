@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import uuid
 
 if __package__:
@@ -29,12 +30,14 @@ def local(mode, data):
         if mode == 'image':
             raise DotError('Image reference not sent; attach the image inline instead', 400)
         raise DotError('Dot cannot open a review dialog in quiet mode', 400)
+    swift = sys.platform == 'darwin' and os.access('/usr/bin/swift', os.X_OK)
+    helper = Path(__file__).resolve().with_name('DotReview.swift' if swift else 'dotreview.py')
     try:
-        return subprocess.run(['/usr/bin/swift', str(Path(__file__).resolve().with_name('DotReview.swift')), mode],
+        return subprocess.run(['/usr/bin/swift' if swift else sys.executable, str(helper), mode],
                               input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               cwd='/', check=True, timeout=180).stdout.decode().strip()
     except (OSError, subprocess.SubprocessError, UnicodeError):
-        raise DotError('Local review/OCR requires macOS with Swift and an interactive desktop', 400) from None
+        raise DotError('Local helper failed. Check the foreground terminal, image dependencies or macOS Swift setup', 400) from None
 
 
 def review(label, value):

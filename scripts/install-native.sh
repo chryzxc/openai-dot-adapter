@@ -5,7 +5,7 @@ export HERMES_HOME="${HERMES_HOME:-$HOME/.hermes}"
 root="$HERMES_HOME/plugins"
 dest="$root/openai-dot-native"
 mkdir -p "$dest"
-install -m 644 native/__init__.py native/plugin.yaml dotnative.py dotagent.py sessions.py DotReview.swift dotclient.py dotwake.py "$dest/"
+install -m 644 native/__init__.py native/plugin.yaml dotnative.py dotagent.py sessions.py dotreview.py DotReview.swift dotclient.py dotwake.py "$dest/"
 hermes plugins doctor "$dest" --ci
 touch "$root"
 hermes plugins enable openai-dot-native

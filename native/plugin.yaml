@@ -1,10 +1,10 @@
 name: openai-dot-native
 kind: model-provider
-version: 0.5.4
+version: 0.6.0
 manifest_version: 2
 description: Experimental ChatGPT Dot provider for Hermes Agent. Supports images, code edits and multi-step tool calls in one shared room without MCP.
 author: Christian Rey Villablanca
 license: MIT
-tags: [model-provider, openai, dot, chatgpt, tool-calling, agentic-coding, vision, experimental]
+tags: [model-provider, openai, dot, chatgpt, tool-calling, vision, experimental]
 requires_hermes: ">=0.21.4"
 platforms: []
