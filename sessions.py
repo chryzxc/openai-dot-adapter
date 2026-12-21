@@ -92,6 +92,7 @@ class Sessions:
             client.stop = owner.stop
             client.auto_images = owner.auto_images
             client.auto_tools = owner.auto_tools
+            client.compact_results = True
         try:
             result = client.create(**args)
         finally:

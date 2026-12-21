@@ -99,6 +99,7 @@ def ask(prompt, stop, wait=30, images=(), *, proposals=False):
 class Client:
     auto_images = False
     auto_tools = False
+    compact_results = False
 
     def __init__(self, **kwargs):
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
@@ -110,7 +111,8 @@ class Client:
     close = cancel
 
     def prepare(self, kw):
-        return dotagent.prepare(kw, auto_images=self.auto_images, auto_tools=self.auto_tools)
+        return dotagent.prepare(kw, auto_images=self.auto_images, auto_tools=self.auto_tools,
+                                compact_results=self.compact_results)
 
     def create(self, **kw):
         if self.stop.is_set():

@@ -8,15 +8,32 @@ Use your existing ChatGPT Dot as an optional Hermes Agent model or connect a loc
 | --- | :---: | --- |
 | Chat in Hermes Agent | ✅ | Select `dot-native` in Herm or the Hermes CLI without changing your default model. |
 | Image understanding | ✅ | Ask Dot about an inline PNG or JPEG, such as a screenshot of an error. |
-| [Automatic image sharing](native/README.md#automatic-image-sharing) | ✅ | Opt in per Hermes profile to send eligible inline images without a prompt each time. Tool approvals stay on. |
+| [Automatic image sharing](native/README.md#automatic-image-sharing) | ✅ | Opt in per Hermes profile to send eligible inline images without a prompt each time. Tool review has a separate setting. |
 | Screenshot text recognition (OCR) | ✅ | Extract text on your Mac and review it before sharing it with Dot. |
 | [Tool calling](native/README.md#reviewed-function-calls) | ✅ | Dot can request a tool the client offers. Adapter review is on by default and optional in Hermes. The client enforces its own permissions. |
 | Multi-step tasks | ✅ | Return a matching tool result so Dot can answer or request the next step. Each chain allows up to 16 calls, one per turn. |
+| [Large tool results](#how-dot-works-in-hermes) | ✅ | Dot Native keeps the beginning and end of long output and marks the missing middle. |
 | Tool result checks | ✅ | The adapter rejects reused, expired or mismatched results. Pending calls expire after 30 minutes. |
 | [Local sessions](#optional-local-sessions) | ✅ | The optional HTTP server can remember up to four recent text exchanges per named session. |
 | [Other AI clients](#other-clients) | ✅ | The local API supports subsets of OpenAI Chat Completions, OpenAI Responses and Anthropic Messages. |
 | Token-by-token streaming | ❌ | The adapter sends streaming events only after Dot finishes replying. |
 | Separate Dot conversations | ❌ | All clients share one persistent Dot room. Resetting a local session does not erase that history. |
+
+## How Dot works in Hermes
+
+1. **Hermes sends the current turn.** Dot Native sends your message, eligible images and a list of available functions to your existing ChatGPT Dot room. It doesn't copy the full Hermes transcript or system prompt. The room keeps its own history, even across local sessions.
+2. **Dot answers or requests one tool.** The plugin checks the proposed function and arguments against the tools Hermes offered. Hermes decides whether to run it under your existing permissions.
+3. **Hermes returns the result.** The plugin matches it to the pending call and accepts it only once. Dot can answer or ask for the next tool, up to 16 calls in a chain.
+
+### What happens when a file or log is large?
+
+Hermes uses a **128,000-token local context window** for `dot-native`. The plugin separately limits each prepared text prompt to **8,000 UTF-8 bytes**, including the function list and JSON formatting. Shortening chat history won't make a single large terminal result fit.
+
+Dot Native first lists only required parameter names. If needed, it can omit the repeated call arguments or send a preview of the result with the middle clearly marked as missing. Hermes keeps the original result. For example, Dot can see the first lines of a test log and the final failure summary, then request a narrower range for the stack trace. This doesn't trim your request or change the standalone HTTP server. A request or tool list that can't fit can still fail.
+
+### How to avoid extra Dot dialogs
+
+Enable both profile settings described in [Automatic image sharing](native/README.md#automatic-image-sharing) and [Reviewed function calls](native/README.md#reviewed-function-calls): `auto-images` and `auto-tools`. Together they suppress Dot's own dialogs across reinstalls. Unmatched file references stop with an inline error. Hermes permissions still apply. Images and tool output can go directly to the shared room, so keep secrets out of both.
 
 ## Choose your setup
 

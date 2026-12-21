@@ -21,7 +21,7 @@ Herm requests `model.options` with `explicit_only=true`. Version 0.1.0 automatic
 
 ## What reaches ChatGPT
 
-The adapter sends the current user turn or a reviewed function result to the existing personal Dot room. It does not replay the system prompt or full client transcript. Dot sees prior messages in the room, not an isolated client session. User text may include metadata. The client checks the last 20 messages for a different sender replying with a fresh prefix after the sent message. This correlates replies but does not authenticate the sender. Use one chat at a time. Cancellation does not retract a message. Dot retains its own permissions and Hermes may apply configured fallbacks.
+The adapter sends the current user turn or a matching function result to the existing personal Dot room. It does not replay the system prompt or full client transcript. Dot sees prior messages in the room, not an isolated client session. User text may include metadata. The client checks the last 20 messages for a different sender replying with a fresh prefix after the sent message. This correlates replies but does not authenticate the sender. Use one chat at a time. Cancellation does not retract a message. Dot retains its own permissions and Hermes may apply configured fallbacks.
 
 ## Reviewed function calls
 
@@ -31,7 +31,7 @@ The adapter uses a text protocol for OpenAI-style functions. The adapter sends f
 
 With default review enabled: on the Mac running the provider, install Apple Command Line Tools if `swift --version` is unavailable. An interactive desktop is required. Review the exact proposed arguments before choosing **Allow once**. The client can then run the tool subject to its normal permissions. A separate prompt asks whether to share its result with the persistent room. Reject secrets and unexpected actions. A missing review UI, denial, unmatched result ID, malformed proposal or oversized request stops the adapter. Do not configure automatic retries or fallback for sensitive work. A headless gateway cannot approve requests.
 
-To test, offer a harmless read-only function and request a small result. A compatible client sends back the assistant message with its `tool_calls`, then a `role: tool` message with the matching `tool_call_id` and string content. Keep results small: each turn including protocol overhead must fit 8,000 UTF-8 bytes. There is no parallel call support. Set `tool_choice: none` for text only.
+To test, offer a harmless read-only function and request a small result. A compatible client sends back the assistant message with its `tool_calls`, then a `role: tool` message with the matching `tool_call_id` and string content. Each prepared text prompt must fit 8,000 UTF-8 bytes including protocol overhead. [Dot Native can shorten oversized tool output](../README.md#what-happens-when-a-file-or-log-is-large) before review. If the preview omits the middle, request a narrower range before relying on missing details. There is no parallel call support. Set `tool_choice: none` for text only.
 
 ### Images and live verification
 

@@ -47,7 +47,8 @@ class NativeProfile(ProviderProfile):
         return ['dot-native']
 
     def get_model_context_length(self, model):
-        return 64000
+        # Local transcript only: Dot receives a bounded projection, not history.
+        return 128000
 
 
 profile = NativeProfile(name='openai-dot-native', display_name='Dot Native (shared chat)',

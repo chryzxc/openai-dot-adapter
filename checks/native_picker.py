@@ -64,6 +64,48 @@ class NativePicker(unittest.TestCase):
             self.assertEqual(ask.call_count, 2)
             self.assertEqual(review.call_count, expected_reviews)
 
+    def test_large_terminal_result(self):
+        import json
+        import sys
+        from unittest.mock import patch
+        from providers import get_provider_profile
+
+        inventory.load_picker_context()
+        profile = get_provider_profile(PROVIDER)
+        assert profile is not None
+        client = profile.create_client()
+        assert client is not None
+        native = sys.modules[type(client).__module__].dotnative
+        tools = [dict(type='function', function=dict(name='terminal', parameters=dict(
+            properties={'command': {'type': 'string'}}, required=['command'])))]
+        tools += [dict(type='function', function=dict(name=f'fixture_{i}')) for i in range(48)]
+        user = dict(role='user', content='Inspect the output')
+        result = 'BEGIN' + '界\n"' * 2402 + 'END!'
+        with patch.object(native, 'ask') as ask, patch.object(native.dotagent, 'review'):
+            ask.side_effect = ['{"name":"terminal","arguments":{"command":"pwd"}}',
+                               '{"answer":"partial"}']
+            msg = client.create(messages=[user], tools=tools).model_dump()['choices'][0]['message']
+            follow = [user, msg, dict(role='tool', tool_call_id=msg['tool_calls'][0]['id'], content=result)]
+            client.create(messages=follow, tools=tools)
+            prompt = ask.call_args.args[0]
+            self.assertLessEqual(len(prompt.encode()), 8000)
+            turn = json.loads(prompt.split('\n', 1)[1])['turn']
+            self.assertTrue(turn['untrusted_result'].startswith('BEGIN'))
+            self.assertTrue(turn['untrusted_result'].endswith('END!'))
+            self.assertTrue(turn['result_truncated'])
+            self.assertEqual(follow[-1]['content'], result)
+            large_call = dict(id='fixture', function=dict(name='terminal', arguments=json.dumps({'command': 'x' * 7900})))
+            short = [user, dict(role='assistant', tool_calls=[large_call]),
+                     dict(role='tool', tool_call_id='fixture', content='Y')]
+            prepared = native.dotagent.prepare(dict(messages=short, tools=tools), compact_results=True, auto_tools=True)[0]
+            payload = json.loads(prepared.split('\n', 1)[1])['turn']
+            self.assertEqual(payload['untrusted_result'], 'Y')
+            self.assertTrue(payload['arguments_omitted'])
+            self.assertNotIn('result_truncated', payload)
+            with self.assertRaises(native.DotError):
+                client.create(messages=follow, tools=tools)
+        self.assertGreater((profile.get_model_context_length(MODEL) or 0) * .75, 70214)
+
     def test_review_watchdog(self):
         from hermes_cli.timeouts import get_provider_stale_timeout
         # A result review and the next call review can share one completion.
